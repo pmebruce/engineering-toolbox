@@ -361,6 +361,54 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   html[data-et] body .result-card:not(.invalid-card) :is(.result-large-unit,.system-result-breakdown span,.branch-balance span,.branch-balance b){color:var(--et-text)!important}
   html[data-et] body :is(.temperature-path,.diagnostics) div {background:white!important}
 }
+/* A mobile layout. Preserve safe areas and natural wrapping at larger text sizes. */
+@media screen and (max-width:600px) {
+  html[data-et-page=calculator] {
+    --et-gutter: max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
+    --et-top: calc(16px + env(safe-area-inset-top));
+    --et-field: 50px;
+    --et-inset: 16px;
+    --et-gap: 16px;
+  }
+  html[data-et-page=calculator] body :is(main,div):has(>header:is(.et-heading,.tool-hero)){
+    padding-top:var(--et-top)!important;
+  }
+  html[data-et-page=calculator] body header:is(.tool-hero,.et-heading) {
+    width:calc(100vw - 2 * var(--et-gutter))!important;max-width:none!important;
+    margin-inline:calc(50% - 50vw + var(--et-gutter))!important;
+    margin-top:0!important;border-width:0!important;
+  }
+  html[data-et-page=calculator] body > header:is(.tool-hero,.et-heading) {
+    margin-top:var(--et-top)!important;
+  }
+  html[data-et-page=calculator] body header:is(.tool-hero,.et-heading) .tool-hero-nav{
+    padding:0!important;min-height:46px;align-items:center!important;
+  }
+  html[data-et-page=calculator] body header:is(.tool-hero,.et-heading) .tool-hero-nav a.tool-home-link {
+    margin:0!important;padding:0!important;letter-spacing:normal!important;
+  }
+  html[data-et-page=calculator] body :is(button,input,select,textarea){font-family:inherit!important}
+  html[data-et-page=calculator] body :is(input:not([type]),input:is([type=number],[type=text]),select:not([multiple])):not(:where(table *,[role=grid] *, .chart-controls *, .sr-only, [hidden])) {
+    box-sizing:border-box!important;min-height:var(--et-field)!important;height:var(--et-field)!important;
+    padding-block:6px!important;line-height:1.35!important;font-weight:600!important;
+  }
+  html[data-et-page=calculator] body :is(.input-shell,.input-wrap,.number-input,.input-combo,.unit-input,.inputline,.input-box):has(>input:not([type=range])):not(:where(table *, .chart-controls *)) {
+    min-height:var(--et-field)!important;height:auto!important;padding-block:0!important;box-sizing:border-box;
+  }
+  html[data-et-page=calculator] body :is(.input-shell,.input-wrap,.number-input,.input-combo,.unit-input,.inputline,.input-box)>input:not([type=range]):not(:where(table *, .chart-controls *)){
+    min-height:48px!important;height:48px!important;
+  }
+  html[data-et-page=calculator] body :is(button[role=tab],button.tab,#add,#reset,#export,.tool-tabs button,.app-mode-tabs button,.shape-switch button,.primary,.secondary,.file-button):not(:where(table *,header *, .chart-controls *)){
+    min-height:46px!important;height:auto;font-size:16px!important;line-height:1.4!important;font-weight:650!important;
+  }
+  html[data-et-page=calculator] body :is(.temperature-value,.total-pressure strong,.hero-result strong,.hero-value,.capacity-line,.big,.result-primary .result-value,.metric-value) {
+    font-variant-numeric:tabular-nums;letter-spacing:normal!important;
+  }
+  html[data-et-page=calculator] body :is(.temperature-value span,.total-pressure strong small,.hero-result em,.hero-value>span,.capacity-line .capacity-unit,.big>span,.result-primary .result-value small,.metric-value small) {
+    font-size:17px!important;font-weight:600!important;line-height:1.35!important;
+    vertical-align:baseline!important;letter-spacing:normal!important;white-space:nowrap;
+  }
+}
 `;
 
   const sheet = document.createElement('style');

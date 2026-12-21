@@ -10,6 +10,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -19,8 +23,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - run: python -m pip install playwright && python -m playwright install --with-deps ${{ matrix.engine }}
       - name: Check the published toolbox after Pages refresh
         run: |
-          sleep 90
-          python qa/check.py || (sleep 60 && python qa/check.py)
+          for i in {1..24}; do
+            curl -fsSL --max-time 10 -H "Cache-Control: no-cache" "https://pmebruce.github.io/engineering-toolbox/appearance.js?rev=$GITHUB_SHA&try=$i" -o /tmp/appearance.js && cmp -s appearance.js /tmp/appearance.js && break
+            sleep 5
+          done
+          cmp appearance.js /tmp/appearance.js
+          python qa/check.py --${{ matrix.engine }}

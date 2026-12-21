@@ -10,9 +10,12 @@
 
 ```sh
 python -m pip install playwright
-python -m playwright install chromium
+python -m playwright install chromium webkit
 python qa/check.py --candidate
 python qa/check.py
+python qa/check.py --webkit
 ```
 
 第一輪以本機 appearance.js 套用於已上線頁面。第二輪檢查線上版本。完整靜態鏡像可用 --local 指定各專案的上一層目錄。測試採全新瀏覽器及深色系統偏好，停用 Service Worker。用 320、375、390、430、768、1280 像素檢查回首頁連結、頁寬、裁切、文字估算對比與預設值，另測手機分頁。漸層取首色，圖表畫布、SVG、裝置快取及實機排版需另驗。每個入口核對一個預設結果，調整工程模型時須獨立驗算並更新 CASES。
+
+WebKit 以行動裝置模式檢查 320、390、430 px。直式手機的頁首左右各留 16 px，返回連結距左側 32 px，高度 46 px。安全區較大的裝置另計。

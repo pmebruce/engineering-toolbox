@@ -39,7 +39,8 @@ TABS = {
  'fan-noise':['噪音疊加','距離換算','降載與轉速'],
  'noise-quick':['噪音疊加'],'capacitor-life':['電容損耗'],'humidity-lab':['條件 B']
 }
-widths = [390,320,375,430,768,1280]
+webkit = '--webkit' in sys.argv
+widths = [390,320,430] if webkit else [390,320,375,430,768,1280]
 local = '--local' in sys.argv
 if local:
     server = http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(
@@ -54,6 +55,17 @@ def inspect(page, tag, width):
     d = page.evaluate(CHECK)
     if d['w']>width or d['low'] or d['clip'] or not d['count']:
         errors.append((tag,width,d))
+    if width<=430:
+        geometry = page.evaluate("""() => {
+            const h=document.querySelector('header.tool-hero,header.et-heading')
+            const a=h?.querySelector('a.tool-home-link')
+            if (!a) return []
+            const box=h.getBoundingClientRect(), back=a.getBoundingClientRect()
+            return [box.left,innerWidth-box.right,back.left,back.height,
+                    parseFloat(getComputedStyle(h.querySelector('h1')).fontSize)].map(Math.round)
+        }""")
+        if geometry != [16,16,32,46,24]:
+            errors.append((tag,width,'header',geometry))
     links = page.locator('a:visible').filter(has_text='工程工具箱')
     if links.count()!=1 or urlsplit(links.first.evaluate('a=>a.href')).path!='/engineering-toolbox/':
         errors.append((tag,width,'back link'))
@@ -62,10 +74,20 @@ def expand(page):
     page.evaluate("document.querySelectorAll('details').forEach(x=>x.open=true)")
 
 def run(b):
-    p=b.new_page(service_workers='block',color_scheme='dark',viewport=dict(width=390,height=844))
+    p=b.new_page(is_mobile=webkit,has_touch=webkit,device_scale_factor=3 if webkit else 1,service_workers='block',color_scheme='dark',viewport=dict(width=390,height=844))
     if '--candidate' in sys.argv:
         p.route('**/engineering-toolbox/appearance.js*',lambda r:r.fulfill(path=HERE.parent/'appearance.js'))
-    p.on('pageerror',lambda e:errors.append((p.url,str(e))))
+    resize_notices = {}
+    def page_error(e):
+        # WebKit may defer one chart notification when we resize the viewport.
+        if str(e) == 'ResizeObserver loop completed with undelivered notifications.':
+            k=(p.url,p.viewport_size['width'])
+            resize_notices[k]=resize_notices.get(k,0)+1
+            print('ResizeObserver',k,resize_notices[k])
+            if resize_notices[k]<=1:
+                return
+        errors.append((p.url,str(e)))
+    p.on('pageerror',page_error)
     p.goto(ROOT+'engineering-toolbox/',wait_until='domcontentloaded')
     p.wait_for_selector('#et-ui',state='attached')
     links=p.locator('#catalog a.open').evaluate_all('els=>els.map(x=>x.href)')
@@ -116,7 +138,7 @@ def run(b):
     assert seen==set(CASES),set(CASES)-seen
 
 with sync_playwright() as w:
-    browser=w.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+    browser=w.webkit.launch() if webkit else w.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     run(browser)
     browser.close()
 for issue in errors:
