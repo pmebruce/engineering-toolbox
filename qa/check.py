@@ -1,0 +1,124 @@
+"""Real browser smoke checks for the toolbox catalog and each calculator."""
+import os, re, sys, threading, functools, http.server
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+from playwright.sync_api import sync_playwright
+
+HERE = Path(__file__).resolve().parent
+ROOT = 'https://pmebruce.github.io/'
+CHECK = (HERE/'inspect.js').read_text()
+CASES = {
+ 'fluid-properties': ('.metric strong',1.184),
+ 'glycol-flow': ('.total-pressure strong',6.622),
+ 'cold-plate-calculator': ('.temperature-value',32.1),
+ 'heat-exchanger-estimator': ('.hero-value strong',38.9),
+ 'rack-liquid': ('.metric strong',144),
+ 'cabinet-solar': ('.metric b',210.9),
+ 'heatsink-sizing': ('.capacity-value',161.8),
+ 'mosfet-heatsink': ('.tile b',41.33),
+ 'enclosure-thermal': ('.result .big',38.8),
+ 'thermal-resistance-converter': ('.hero-result strong',0.020667),
+ 'thermal-chain': ('.result .big',59.7),
+ 'pcb-k-v2': ('.metric b',1.6),
+ 'fan-filter': ('#operating .metric b',122.96),
+ 'fan-noise': ('.result>strong',32),
+ 'noise-quick': ('section output',33.98),
+ 'busbar-loss': ('.card>.big',5.53476),
+ 'capacitor-life': ('#lifeHours',32000),
+ 'battery-lab': ('.result-primary .result-value',6),
+ 'battery-thermal-rc': ('.metric strong',2.379),
+ 'humidity-lab': ('.metric-value>span',60),
+ 'pipe-condensation': ('.tile b',25.1),
+ 'cabinet-humidity-stop': ('.highlight strong',-1.32),
+ 'cabinet-humidity-dehumidify': ('.highlight strong',40.22)
+}
+TABS = {
+ 'glycol-flow':['矩形流道','系統分析','CoolProp 物性'],
+ 'heatsink-sizing':['公式與目前計算過程','適用條件與參考資料','比較數據表'],
+ 'thermal-resistance-converter':['多層串聯','單位轉換'],
+ 'fan-noise':['噪音疊加','距離換算','降載與轉速'],
+ 'noise-quick':['噪音疊加'],'capacitor-life':['電容損耗'],'humidity-lab':['條件 B']
+}
+widths = [390,320,375,430,768,1280]
+local = '--local' in sys.argv
+if local:
+    server = http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(
+        http.server.SimpleHTTPRequestHandler,directory=sys.argv[sys.argv.index('--local')+1]))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    ROOT = f'http://127.0.0.1:{server.server_port}/'
+
+errors = []
+def inspect(page, tag, width):
+    page.set_viewport_size(dict(width=width,height=844))
+    page.wait_for_timeout(350 if 'glycol' in tag else 100)
+    d = page.evaluate(CHECK)
+    if d['w']>width or d['low'] or d['clip'] or not d['count']:
+        errors.append((tag,width,d))
+    links = page.locator('a:visible').filter(has_text='工程工具箱')
+    if links.count()!=1 or urlsplit(links.first.evaluate('a=>a.href')).path!='/engineering-toolbox/':
+        errors.append((tag,width,'back link'))
+
+def expand(page):
+    page.evaluate("document.querySelectorAll('details').forEach(x=>x.open=true)")
+
+def run(b):
+    p=b.new_page(service_workers='block',color_scheme='dark',viewport=dict(width=390,height=844))
+    if '--candidate' in sys.argv:
+        p.route('**/engineering-toolbox/appearance.js*',lambda r:r.fulfill(path=HERE.parent/'appearance.js'))
+    p.on('pageerror',lambda e:errors.append((p.url,str(e))))
+    p.goto(ROOT+'engineering-toolbox/',wait_until='domcontentloaded')
+    p.wait_for_selector('#et-ui',state='attached')
+    links=p.locator('#catalog a.open').evaluate_all('els=>els.map(x=>x.href)')
+    seen=set()
+    for link in links:
+        assert link.startswith((ROOT,'https://pmebruce.github.io/')),link
+        u=urlsplit(link)
+        key=u.path.removesuffix('index.html').strip('/').split('/')[-1]
+        if key=='cabinet-humidity':
+            key+='-'+parse_qs(u.query)['mode'][0]
+        assert key not in seen,key
+        seen.add(key)
+        path=u.path.lstrip('/')
+        if local:
+            path=path.replace('humidity-lab/','humidity-lab/dist/').replace('heatsink-sizing/','heatsink-sizing/docs/')
+        url=ROOT+path+'?'+u.query
+        p.goto(url,wait_until='domcontentloaded')
+        p.wait_for_selector('#et-ui',state='attached')
+        selector,expected=CASES[key]
+        out=p.locator(selector+':visible').first
+        out.wait_for()
+        p.wait_for_timeout(400)
+        value=out.inner_text().replace(',','').replace('−','-')
+        actual=float(re.search(r'-?\d+(?:\.\d+)?',value)[0])
+        print(key,actual,flush=True)
+        if actual!=expected:
+            errors.append((key,actual,expected))
+        if key=='cold-plate-calculator':
+            assert p.locator('.calculation-step:visible').count()==6
+        expand(p)
+        for width in widths:
+            inspect(p,key,width)
+        p.set_viewport_size(dict(width=390,height=844))
+        if key=='battery-lab':
+            p.get_by_text('全部',exact=True).first.click()
+            refs=p.locator('a.finder-card').evaluate_all('es=>es.map(e=>e.hash)')
+            assert len(refs)>=12 and all(refs)
+            for ref in refs:
+                p.goto(url+ref)
+                p.wait_for_timeout(180)
+                expand(p)
+                inspect(p,key+ref,390)
+        for label in TABS.get(key,[]):
+            p.get_by_text(label,exact=True).first.click(timeout=5000)
+            expand(p)
+            p.wait_for_timeout(300)
+            inspect(p,key+label,390)
+    assert seen==set(CASES),set(CASES)-seen
+
+with sync_playwright() as w:
+    browser=w.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+    run(browser)
+    browser.close()
+for issue in errors:
+    print(issue)
+sys.exit(bool(errors))

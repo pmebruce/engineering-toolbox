@@ -1,15 +1,18 @@
+// Engineering Toolbox — shared light UI. Kept self-contained for offline installs.
+// No CSSOM inspection or computed-color guessing. React-owned nodes stay intact.
 (() => {
   'use strict';
   const root = document.documentElement;
-  if (root.hasAttribute('data-et')) return;
+  if (document.getElementById('et-ui')) return;
   const home = !!document.querySelector('#catalog .tool-group');
-  const style = document.createElement('style');
-  style.textContent = `
+  const path = location.pathname;
+  root.dataset.et = 'light';
+  root.dataset.etPage = home ? 'catalog' : 'calculator';
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = '#102d40');
+  const base = `
 @media screen {
-html[data-et]{--et-bg:#edf3f7;--et-surface:#fff;--et-text:#102d40;--et-note:#50677a;--et-line:#d5e1e9;--et-brand:#006f68;--et-tint:#dcf3ef;--et-warn:#934500;--et-error:#ae2836;--et-bar:#102d40;color-scheme:light}
+html[data-et]{--et-bg:#edf3f7;--et-surface:#fff;--et-text:#102c40;--et-note:#344e60;--et-line:#c3d3df;--et-brand:#006459;--et-tint:#e3f5f2;--et-warn:#934500;--et-error:#ae2836;--et-bar:#102d40;color-scheme:light}
 html[data-et],html[data-et] body{background:var(--et-bg)!important;color:var(--et-text)!important;--ink:var(--et-text);--line:var(--et-line);--muted:var(--et-note);--accent:var(--et-brand);--surface:var(--et-surface);--surface-2:var(--et-bg);--surface-3:var(--et-tint);--paper:var(--et-surface);--bg:var(--et-bg);--text:var(--et-text);--panel:var(--et-surface);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
-#et-strip{background:var(--et-bar);padding:6px max(14px,calc((100% - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:10px}
-#et-strip a{color:white!important;text-decoration:none;font:600 16px/1.4 system-ui;padding:10px 0}
 html[data-et] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=button],[type=submit]),select,textarea){background-color:var(--et-bg)!important;color:var(--et-text)!important;border-color:var(--et-line)!important;caret-color:var(--et-brand);font-size:max(16px,1em);font-variant-numeric:tabular-nums}
 html[data-et] input::placeholder{color:var(--et-note)!important}
 html[data-et] :focus-visible{outline:3px solid #378deb;outline-offset:2px}
@@ -33,9 +36,18 @@ html[data-et] .tool-hero-nav{flex-wrap:wrap;gap:8px}
 html[data-et] .tool-hero-nav .tool-install{font-size:14px!important;padding:6px 9px!important}
 @media(max-width:520px){html[data-et] .tool-hero-nav .tool-install{order:3}html[data-et] .tool-hero-nav .tool-home-link{font-size:15px!important}}
 }
-@media print{#et-strip{display:none!important}}
+@media screen {
+html[data-et] body{-webkit-font-smoothing:auto;text-rendering:optimizeLegibility}
+html[data-et] .masthead .count,html[data-et] .masthead .count b{color:white}
+html[data-et] body :is(.field-note,.tool-info summary,.card .description,.search-hint,.empty,.group-count,.unit,.input-unit,.field-unit,.hint,.help,.metric-label,.result-label small){font-size:16px!important;line-height:1.55!important}
+html[data-et] body :is(.field>span,.field label,.input-label,.metric>span,.metrics>div>span,.derived-values dt,.summary-details dt){font-size:17px!important;line-height:1.45!important;font-weight:600}
+html[data-et] body :is(.metric strong,.metric-value,.metric-card strong,.derived-values dd,.summary-details dd){font-size:22px!important;font-weight:750!important}
+html[data-et] :is(input[type=number],input[inputmode=decimal]){font-size:18px!important;font-weight:650!important}
+html[data-et] .tool-group .card .open{font-size:17px;font-weight:700}
+}
 `;
-  const homeCSS = `
+
+  const catalog = `
 @media screen{
 html[data-et] header{max-width:none;background:var(--et-bar);color:white}
 .masthead{max-width:1064px;margin:auto;gap:8px;padding:14px 0;border:0}
@@ -56,19 +68,40 @@ html[data-et] .search-row input{background:var(--et-surface)!important}
 @media(min-width:1000px){.tool-group .grid,.favorites-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.brand h1{font-size:21px}.brand p{display:none}.brand img{width:36px;height:36px}.masthead{padding:10px 0}.tool-group .grid{padding:7px}.grid .card{padding:12px}.tool-summary{grid-template-columns:80px 1fr}.tool-preview{height:54px}.card .card-bottom{align-self:flex-end;width:49%}.card .tool-info{margin-top:-44px;pointer-events:none}.card .tool-info summary{display:flex;align-items:center;width:49%;min-height:44px;pointer-events:auto}.card .tool-info summary:after{content:" ＋"}.card .tool-info[open] summary:after{content:" −"}.card .tool-info>*{pointer-events:auto}.card .tool-info p{margin-top:10px}}
 @media(max-width:355px){.brand img{display:none}}
-}`;
-  if (home) style.textContent += homeCSS;
-  root.dataset.et='light';
-  document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content='#102d40');
-  style.textContent += `@media screen{
-html[data-et]{--et-note:#344e60;--et-line:#c3d3df;--et-text:#102c40;--et-brand:#006459;--et-bg:#edf3f7;--et-surface:#fff;--et-tint:#e3f5f2}
-html[data-et] body{-webkit-font-smoothing:auto;text-rendering:optimizeLegibility}
-html[data-et] .masthead .count,html[data-et] .masthead .count b{color:white}
-html[data-et] body :is(.field-note,.tool-info summary,.card .description,.search-hint,.empty,.group-count,.unit,.input-unit,.field-unit,.hint,.help,.metric-label,.result-label small){font-size:16px!important;line-height:1.55!important}
-html[data-et] body :is(.field>span,.field label,.input-label,.metric>span,.metrics>div>span,.derived-values dt,.summary-details dt){font-size:17px!important;line-height:1.45!important;font-weight:600}
-html[data-et] body :is(.metric strong,.metric-value,.metric-card strong,.derived-values dd,.summary-details dd){font-size:22px!important;font-weight:750!important}
-html[data-et] :is(input[type=number],input[inputmode=decimal]){font-size:18px!important;font-weight:650!important}
-html[data-et] .tool-group .card .open{font-size:17px;font-weight:700}
+}
+`;
+
+  const compat = `
+@media screen {
+    html[data-et] body .panel .input-wrap>em,html[data-et] .card-title>span,html[data-et] .actions button#reset,html[data-et] .actions button#export,html[data-et] body header .status span.badge{color:var(--et-text)!important;background:var(--et-surface)!important}
+    html[data-et] .tool-install span{background:transparent!important;color:white!important}
+    html[data-et] body header:not(.tool-hero):not(.section-heading) .eyebrow{background:transparent!important}
+    html[data-et] .chart-card .legend,html[data-et] .chart-card .legend span{background:#f2f6fa!important;border-radius:4px}
+    html[data-et] body .panel .input-wrap em,html[data-et] .formula-reference .equation,html[data-et] .formula-reference .equation *,html[data-et] .panel .model-tag,html[data-et] .panel .formula-intro,html[data-et] .panel .formula-number{color:var(--et-text)!important}
+    html[data-et] :is(.dew-insight,.status-pill.neutral,.chart-card,.formula-summary,.net>div,figure:not(.tool-preview),.formulas,.segmented){background:var(--et-surface)!important;color:var(--et-text)!important}
+    html[data-et] :is(.dew-insight,.status-pill.neutral,.formula-summary,.net>div,.formulas,.chart-controls,.chart-card .section-title,figcaption,.formula-section,.card.hero .legend) :is(h2,a,label,summary,span,p,b,strong,var,sub){color:var(--et-text)!important}
+    html[data-et] :is(.net>div>div,.hero-result em,.result-card strong,.chart-card .note,figcaption.note,header:not(.tool-hero) h1,header:not(.tool-hero) small){color:var(--et-text)!important}
+    html[data-et] :is(.result-hero,.engineering-panel,.formula-reference,.input-panel,.output-panel,.formula-panel,.field,.panel .formula,.stack-summary,.engineering-results,.result-breakdown,.result-stats,.result-list,.summary-details) :is(legend,span,b,em,strong,dd,dt,p,label,code){color:var(--et-text)!important}
+    html[data-et] :is(.input-panel,.panel) :is(button.active,button[aria-pressed=true],button[aria-selected=true]) *{color:inherit!important}
+    html[data-et] :is(header:not(.tool-hero):not(.section-heading),header:not(.tool-hero) nav){background:var(--et-bar)!important;color:#fff!important}
+    html[data-et] body header:not(.tool-hero):not(.section-heading) :is(h1,small,a,p,.brand span,.brand strong,.status span,.eyebrow){color:#fff!important}
+    html[data-et] button:not([class]):not(.active):not([aria-pressed=true]){background:var(--et-tint)!important;color:var(--et-brand)!important}
+    html[data-et] :is(.eyebrow,.text-button,.preset-button,.formula-box,.formula-box code,.formula-expression,.formula-expression *,.result-unit,.valid-badge,.confidence-pill,.file-button,.secondary,.quiet,button:not([class])){background:var(--et-tint)!important;color:var(--et-brand)!important;border-color:var(--et-line)!important}
+    html[data-et] :is(button.primary,button[type=submit]){background:var(--et-brand)!important;color:var(--et-surface)!important}
+    html[data-et] :is(.app-shell,.shell,.workspace){background-color:transparent!important}
+    html[data-et] :is(.panel,.metric-card,.result-card,.card,.input-wrap,.input-box,.input-combo,.unit-input,.field-input,.number-field,.tool-panel,.output-panel,.table-wrap){background:var(--et-surface)!important;color:var(--et-text)!important;border-color:var(--et-line)!important}
+    html[data-et] :is(.warning,.warning-card,.warning-box,.warn,.alert,.errors,.error,.inline-error,.notice){background:var(--et-surface)!important;color:var(--et-warn)!important;border-color:var(--et-warn)!important}
+    html[data-et] :is(.warning,.warning-card,.warn,.alert,.errors,.error,.notice) :is(p,span,li,b,strong){color:inherit!important}
+    html[data-et] :is(.metric strong,.metric-value,.hero-value,.result-value,.metrics b){color:var(--et-brand)!important}
+    html[data-et] :is(.tool-hero-nav,header nav){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+    html[data-et] :is(.tool-hero-nav,header nav) a{color:inherit!important}
+    html[data-et] :is(.chart-wrap,.chart-container,.plot-wrap,.diagram-wrap){background:#f4f8fb!important;color:#17314c!important}
+    html[data-et] :is(button,[role=tab]):is([aria-pressed=true],[aria-selected=true],.active,.is-active){background:var(--et-brand)!important;color:var(--et-surface)!important}
+}
+`;
+
+  const heatExchanger = `
+@media screen {
 /* Keep every heat exchanger reading on a solid, light surface. */
 html[data-et] body:has(#effectivenessGauge) .page-glow,html[data-et] body:has(#effectivenessGauge) .result-hero::before,html[data-et] body:has(#effectivenessGauge) .gauge::after{display:none!important}
 html[data-et] body:has(#effectivenessGauge) :is(.engineering-panel,.result-hero,.input-panel,.formula-reference,.hx-flow-panel,.install-dialog){
@@ -97,27 +130,11 @@ html[data-et] body:has(#effectivenessGauge) .hx-flow-panel a{text-decoration:und
 html[data-et] body:has(#effectivenessGauge) .workspace :is(.text-button,.button--quiet){color:#005451!important;background:#e5f5f2!important}
 html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#fff2ed!important;color:#92261a!important}
 @media(max-width:360px){html[data-et] body:has(#effectivenessGauge) .workspace .gauge-card{padding:10px;gap:10px}html[data-et] body:has(#effectivenessGauge) .workspace .derived-list>div{padding:12px}}
-}`;
-  document.head.append(style);
-  if(home){
-    document.querySelectorAll('.group-icon').forEach((el,i)=>el.textContent=String(i+1).padStart(2,'0'));
-    document.querySelector('.tool-group').open=true;
-    return;
-  }
-  // Reuse the page's own link. React pages render their own header after this script runs.
-  const back = document.querySelector('main > a[href="../"],header > a[href="../"],main > p:first-child > a[href="../"]');
-  if (back && back.textContent.includes('工具箱') && !document.querySelector('.tool-hero-nav,header nav')) {
-    const parent = back.parentElement;
-    const bar = document.createElement('div');
-    bar.id = 'et-strip';
-    bar.append(back);
-    if (parent.tagName === 'P' && !parent.children.length && !parent.textContent.trim()) parent.remove();
-    document.body.prepend(bar);
-  }
-  // Palette overrides for legacy pages.
-  adapt();
-  if (!location.pathname.includes('/cold-plate-calculator/')) {
-    style.append(document.createTextNode(`/* Explicit foreground/background pairs for computed results and expanded detail views. */
+}
+`;
+
+  const details = `
+/* Explicit foreground/background pairs for computed results and expanded detail views. */
 @media screen {
   html[data-et] body :is(output > .result, .hero-result:has(#lifeHours, #loss-total)) {
     background:#e4f5f1!important; color:#102d40!important;
@@ -178,11 +195,10 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   html[data-et] body .custom-toggle>span {color:#344e60!important}
   html[data-et] body #effectivenessGauge>div {background:#e8f6f4!important;border-radius:50%;line-height:1.2}
 }
-`));
-  }
-  // Typography is shared by calculator pages. Leave charts, equations and the catalog independent.
-  if (!document.querySelector('.temperature-path') && !location.pathname.includes('/cold-plate-calculator/')) {
-    style.append(document.createTextNode(`@media screen {
+`;
+
+  const type = `
+@media screen {
   html[data-et] body {
     --et-title-size:24px;
     --et-section-size:20px;
@@ -267,74 +283,127 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   html[data-et] body .result-breakdown>div {flex-wrap:wrap;gap:4px}
   html[data-et] body .result-breakdown>div>span {white-space:normal;overflow-wrap:anywhere;min-width:0}
 }
-`));
+`;
+
+  const components = `
+@media screen {
+  html[data-et-page=calculator] {
+    --et-radius:16px; --et-gap:16px; --et-inset:20px; --et-tap:46px;
+    --et-heading-size:24px; --et-reading:38px; --et-caption:16px;
   }
-  function adapt(){
-    // Keep diagrams and plotted data in their authored palettes. Only adapt UI rules.
-    const ui=document.createElement('style');
-    function translate(rules){
-      let result='';
-      for(const rule of rules){
-        if(rule instanceof CSSMediaRule){
-          if(!/print/.test(rule.conditionText))result+='@media '+rule.conditionText+'{'+translate(rule.cssRules)+'}';
-          continue;
-        }
-        if(!(rule instanceof CSSStyleRule))continue;
-        for(const s of rule.selectorText.split(/, (?![^()]*\))/)){
-        if(/svg|canvas|:root|^html$|^body$|tool-hero|tool-install|chart|plot|diagram|legend|swatch|color-chip|::|:hover|:active|:focus|checked|selected|aria-pressed|aria-current|\.active|\.is-active|warning|danger|error|alert|status|badge|\.primary\b|gradient|^\*/i.test(s))continue;
-        const d=rule.style;
-        const bg=d.backgroundColor,fg=d.color;
-        const rgb=c=>c==='white'?[255,255,255]:c==='black'?[0,0,0]:/^rgba?\(/.test(c)?c.match(/[\d.]+/g).map(Number):null;
-        const b=rgb(bg),f=rgb(fg);
-        let declarations='';
-        const surface=b&&((b[3]??1)>.65)&&(Math.min(...b.slice(0,3))>=190||Math.max(...b.slice(0,3))<95);
-        if(surface&&!/button|btn|tab\b|pill|\.action|toggle|\.install|header|\.hero\b/i.test(s)){
-          declarations+='background:var(--et-surface)!important;color:var(--et-text)!important;border-color:var(--et-line)!important;';
-        }else if(b || d.backgroundImage || /button|btn|\.action|toggle|header|\.hero\b|pill|tab\b/.test(s))continue;
-        if(f&&(f[3]??1)>.55){
-          const [r,g,blue]=f;
-          const token=r>g+45?'warn':g>r+46||blue>r+70?'brand':Math.min(r,g,blue)>75&&Math.min(r,g,blue)<195?'note':'text';
-          declarations+='color:var(--et-'+token+')!important;';
-        }
-        if(declarations)result+=s+'{'+declarations+'}\n';
-      }
-      }
-      return result;
-    }
-    let css='';
-    for(const sheet of document.styleSheets){
-      if(sheet.ownerNode===style)continue;
-      try{css+=translate(sheet.cssRules)}catch{}
-    }
-    ui.textContent='@media screen{'+css+`
-    html[data-et] body .panel .input-wrap>em,html[data-et] .card-title>span,html[data-et] .actions button#reset,html[data-et] .actions button#export,html[data-et] body header .status span.badge{color:var(--et-text)!important;background:var(--et-surface)!important}
-    html[data-et] .tool-install span{background:transparent!important;color:white!important}
-    html[data-et] body header:not(.tool-hero):not(.section-heading) .eyebrow{background:transparent!important}
-    html[data-et] .chart-card .legend,html[data-et] .chart-card .legend span{background:#f2f6fa!important;border-radius:4px}
-    html[data-et] body .panel .input-wrap em,html[data-et] .formula-reference .equation,html[data-et] .formula-reference .equation *,html[data-et] .panel .model-tag,html[data-et] .panel .formula-intro,html[data-et] .panel .formula-number{color:var(--et-text)!important}
-    html[data-et] :is(.dew-insight,.status-pill.neutral,.chart-card,.formula-summary,.net>div,figure:not(.tool-preview),.formulas,.segmented){background:var(--et-surface)!important;color:var(--et-text)!important}
-    html[data-et] :is(.dew-insight,.status-pill.neutral,.formula-summary,.net>div,.formulas,.chart-controls,.chart-card .section-title,figcaption,.formula-section,.card.hero .legend) :is(h2,a,label,summary,span,p,b,strong,var,sub){color:var(--et-text)!important}
-    html[data-et] :is(.net>div>div,.hero-result em,.result-card strong,.chart-card .note,figcaption.note,header:not(.tool-hero) h1,header:not(.tool-hero) small){color:var(--et-text)!important}
-    html[data-et] :is(.result-hero,.engineering-panel,.formula-reference,.input-panel,.output-panel,.formula-panel,.field,.panel .formula,.stack-summary,.engineering-results,.result-breakdown,.result-stats,.result-list,.summary-details) :is(legend,span,b,em,strong,dd,dt,p,label,code){color:var(--et-text)!important}
-    html[data-et] :is(.input-panel,.panel) :is(button.active,button[aria-pressed=true],button[aria-selected=true]) *{color:inherit!important}
-    html[data-et] :is(header:not(.tool-hero):not(.section-heading),header:not(.tool-hero) nav){background:var(--et-bar)!important;color:#fff!important}
-    html[data-et] body header:not(.tool-hero):not(.section-heading) :is(h1,small,a,p,.brand span,.brand strong,.status span,.eyebrow){color:#fff!important}
-    html[data-et] button:not([class]):not(.active):not([aria-pressed=true]){background:var(--et-tint)!important;color:var(--et-brand)!important}
-    html[data-et] :is(.eyebrow,.text-button,.preset-button,.formula-box,.formula-box code,.formula-expression,.formula-expression *,.result-unit,.valid-badge,.confidence-pill,.file-button,.secondary,.quiet,button:not([class])){background:var(--et-tint)!important;color:var(--et-brand)!important;border-color:var(--et-line)!important}
-    html[data-et] :is(button.primary,button[type=submit]){background:var(--et-brand)!important;color:var(--et-surface)!important}
-    html[data-et] :is(.app-shell,.shell,.workspace){background-color:transparent!important}
-    html[data-et] :is(.panel,.metric-card,.result-card,.card,.input-wrap,.input-box,.input-combo,.unit-input,.field-input,.number-field,.tool-panel,.output-panel,.table-wrap){background:var(--et-surface)!important;color:var(--et-text)!important;border-color:var(--et-line)!important}
-    html[data-et] :is(.warning,.warning-card,.warning-box,.warn,.alert,.errors,.error,.inline-error,.notice){background:var(--et-surface)!important;color:var(--et-warn)!important;border-color:var(--et-warn)!important}
-    html[data-et] :is(.warning,.warning-card,.warn,.alert,.errors,.error,.notice) :is(p,span,li,b,strong){color:inherit!important}
-    html[data-et] :is(.metric strong,.metric-value,.hero-value,.result-value,.metrics b){color:var(--et-brand)!important}
-    html[data-et] :is(.tool-hero-nav,header nav){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-    html[data-et] :is(.tool-hero-nav,header nav) a{color:inherit!important}
-    html[data-et] :is(.chart-wrap,.chart-container,.plot-wrap,.diagram-wrap){background:#f4f8fb!important;color:#17314c!important}
-    html[data-et] :is(button,[role=tab]):is([aria-pressed=true],[aria-selected=true],.active,.is-active){background:var(--et-brand)!important;color:var(--et-surface)!important}
-    }`;
-    document.head.insertBefore(ui,style);
+  html[data-et] body :is(.tool-hero,header.et-heading) {
+    box-sizing:border-box!important;display:block!important;position:relative;
+    background:var(--et-bar)!important;color:white!important;
+    padding:var(--et-gap) var(--et-inset)!important;
+    border-radius:var(--et-radius)!important;
+    margin-block:0 var(--et-gap)!important;box-shadow:none!important;
   }
+  html[data-et] body > header.et-heading {
+    width:min(1180px,calc(100% - 32px));margin:16px auto!important;
+  }
+  html[data-et] body :is(header.tool-hero,header.et-heading) .tool-hero-nav {
+    display:flex!important;justify-content:space-between;align-items:center;
+    flex-wrap:wrap;gap:8px;margin:0 0 12px!important;background:transparent!important;
+  }
+  html[data-et] body :is(.tool-hero,.et-heading) :is(a.tool-home-link,button.tool-install,#install,#helpBtn) {
+    min-height:var(--et-tap)!important;display:inline-flex;align-items:center;
+    font-size:16px!important;line-height:1.4!important;color:white!important;
+    font-weight:650!important;opacity:1!important;
+  }
+  html[data-et] body :is(.tool-hero,.et-heading) :is(button.tool-install,#install,#helpBtn):not([hidden]){
+    border:1px solid #8aa7b8!important;background:#173e56!important;border-radius:10px!important;padding:8px 10px!important;
+  }
+  html[data-et] body :is(.tool-hero,.et-heading) [hidden]{display:none!important}
+  html[data-et] body :is(.tool-hero,.et-heading) :is(.brand,.identity,.tool-hero-main){display:flex;align-items:center;gap:12px;min-width:0}
+  html[data-et] body :is(.tool-hero,.et-heading) img {width:48px!important;height:48px!important;flex:0 0 48px!important;border-radius:12px!important}
+  html[data-et] body :is(header.et-heading,header.tool-hero) h1 {margin:0!important;color:white!important;font-size:var(--et-heading-size)!important;line-height:1.35!important;font-weight:750!important;letter-spacing:normal!important}
+  html[data-et] body :is(header.et-heading,header.tool-hero) :is(.eyebrow,.tool-kicker,small,.brand span){font-size:12px!important;line-height:1.5!important;letter-spacing:.06em!important;margin:0 0 4px!important;color:#cce7ed!important}
+  html[data-et] body :is(header.et-heading,header.tool-hero)>p:not(.eyebrow){font-size:var(--et-caption)!important;line-height:1.55!important;margin:10px 0 0!important;color:#edf8ff!important}
+  html[data-et] body header.et-heading .status{margin:12px 0 0;gap:8px}
+  html[data-et] body :is(.panel,.card,.result-card,.chart-card,.metric-card,.tool-panel,.input-panel,.output-panel,.et-card,.formula-card,.calculation-step) {
+    border:1px solid var(--et-line)!important;border-radius:var(--et-radius)!important;box-shadow:none!important;min-width:0;
+  }
+  html[data-et] body :is(.et-input,input:not([type=range],[type=radio],[type=checkbox],[type=color],[type=file],[type=hidden],[type=button],[type=submit]),select,textarea):not(table *){
+    min-height:var(--et-tap);border-radius:10px;font-size:18px!important;
+    color:var(--et-text)!important;background-color:var(--et-bg)!important;
+    min-width:0;max-width:100%;font-variant-numeric:tabular-nums;
+  }
+  html[data-et] body :is(.et-result,.primary-result,.secondary-result,.result-primary,.hero-result,.result-hero,.metric-card,.tile,.highlight:not(.warn),.result-card:not(.invalid-card)){
+    background:var(--et-tint)!important;color:var(--et-text)!important;border-color:#a3cbc4!important;
+  }
+  html[data-et] body :is(.et-reading,.temperature-value,.total-pressure>strong,.capacity-value,.hero-value>strong,#operating .metric>b,.hero-result>strong,.result-primary .result-value){
+    font-size:var(--et-reading)!important;line-height:1.2!important;color:var(--et-brand)!important;font-weight:750!important;font-variant-numeric:tabular-nums;
+  }
+  html[data-et] body :is(.et-formula,.formula-card,.equation-row,.calculation-step,.formula-box,.formula-block,.formula-expression,.formula,.equation) {
+    background:#f2f7fa!important;color:var(--et-text)!important;overflow-wrap:anywhere;
+    border-color:var(--et-line)!important;line-height:1.65!important;
+  }
+  html[data-et] body :is(.et-formula,.formula-card,.formula-box,.formula-block,.formula-expression,.formula,.equation,.equation-row) :is(p,code,var,b,strong,span,div){color:var(--et-text)!important}
+  html[data-et] body :is(.et-warning,.warning-card,.warning,.notice,.warn,.alert,.status.bad){background:#fff5e9!important;color:#873e05!important;border-color:#deae7d!important}
+  html[data-et] body :is(.et-error,.error,.errors,.form-error,.inline-error){background:#fff1ef!important;color:#92251d!important;border-color:#d29187!important}
+}
+@media screen and (min-width:801px){html[data-et-page=calculator]{--et-reading:46px}}
+@media screen and (max-width:380px){html[data-et-page=calculator]{--et-inset:14px;--et-gap:12px}}
+@media screen {
+  html[data-et] body :is(.tabbar,.app-mode-tabs,.shape-switch){background:white!important}
+  html[data-et] body :is(.tabbar,.app-mode-tabs,.shape-switch) button {background:white!important;color:var(--et-note)!important}
+  html[data-et] body :is(.tabbar,.app-mode-tabs,.shape-switch) button.active {background:var(--et-brand)!important;color:white!important}
+  html[data-et] body :is(.saved-label,.section-index,.concentration-note,.stat dt,.stat small,.fine-print,.conversion-line,.support,.bend-angle strong,.form-footer span,.result-actions a,.panel th,footer,footer span,footer b,.sub,.fields .unit,.big span,label small,.metric small,.finder-heading p,.finder-heading span,.finder-card span,.tool-description,.panel-heading span,.result-primary .result-label,.part-head span,.panel .hint,.file-line span,.data-actions span,.fit-stats span) {color:var(--et-note)!important;opacity:1!important}
+  html[data-et] body .result-card:not(.invalid-card) :is(.result-top span,.pressure-label,.pressure-equivalent,strong small,.result-note span,.result-note b,.section-title a,.metric span,.op-detail small,.dirty-summary,.note){color:var(--et-text)!important;opacity:1!important}
+  html[data-et] body .metric.featured {background:var(--et-tint)!important}
+  html[data-et] body .metric.featured :is(span,small,h3,p,div) {color:var(--et-text)!important}
+}
+@media screen {
+  html[data-et] body :is(.sidebar-heading span,.nav-group,.nav-icon,.sidebar-note,.tool-index,.field small,.pump-point .zero-pressure,.compact-field>span,.input-combo span,.panel-body .capacity-unit,.panel-body .capacity-subtitle,.panel-body dd small,.number-field .field-label,.number-field .input-unit,.loss-strip span,.loss-strip strong,.temperature-path span,.temperature-path strong,.diagnostic-item strong,.fluid-option span strong,.fluid-option span small) {color:var(--et-text)!important;opacity:1!important}
+  html[data-et] body :is(.stack-context,.fluid-option,.number-field .input-shell,.temperature-path,.diagnostics,.diagnostic-item,.mobile-result-bar,.mobile-live){background:white!important;color:var(--et-text)!important;border-color:var(--et-line)!important}
+  html[data-et] body :is(.mobile-result-bar,.mobile-live) :is(span,div,strong,small,a){color:var(--et-text)!important}
+  html[data-et] body :is(.fluid-option.is-selected,.regime-tag){background:var(--et-tint)!important;color:var(--et-brand)!important;border-color:var(--et-brand)!important}
+  html[data-et] body .result-card:not(.invalid-card) :is(.result-large-unit,.system-result-breakdown span,.branch-balance span,.branch-balance b){color:var(--et-text)!important}
+  html[data-et] body :is(.temperature-path,.diagnostics) div {background:white!important}
+}
+`;
+
+  const sheet = document.createElement('style');
+  sheet.id = 'et-ui';
+  const sections = home ? [base, catalog] : [compat, base, details, type, components];
+  if (document.querySelector('#effectivenessGauge')) sections.push(heatExchanger);
+  sheet.textContent = sections.join('\n');
+  document.head.append(sheet);
+  if (home) {
+    document.querySelectorAll('.group-icon').forEach((el,i) => el.textContent = String(i+1).padStart(2,'0'));
+    document.querySelector('.tool-group').open = true;
+    return;
+  }
+
+  // Static tools reuse their original link and controls. Never generate a second back link.
+  function normalizeHeader() {
+    if (document.querySelector('#root,header.tool-hero')) return;
+    let header = document.querySelector('main > header,body > header');
+    const back = document.querySelector('main > a[href="../"],header > a[href="../"],main > p:first-child > a[href="../"],header nav a[href="../"]');
+    if (!back || !back.textContent.includes('工具箱')) return;
+    if (!header) {
+      const title = document.querySelector('main > h1');
+      if (!title) return;
+      const description = title.nextElementSibling;
+      header = document.createElement('header');
+      title.before(header);
+      header.append(title);
+      if (description?.matches('p.muted')) header.append(description);
+    }
+    header.classList.add('et-heading');
+    if (!header.contains(back) || back.parentElement === header) {
+      const parent = back.parentElement;
+      const nav = document.createElement('nav');
+      nav.setAttribute('aria-label','工具導覽');
+      nav.append(back);
+      if (parent.matches('p') && !parent.children.length && !parent.textContent.trim()) parent.remove();
+      const help = header.querySelector('#helpBtn');
+      if (help) nav.append(help);
+      header.prepend(nav);
+    }
+    back.classList.add('tool-home-link');
+    header.querySelector('nav')?.classList.add('tool-hero-nav');
+    header.querySelector('#install')?.classList.add('tool-install');
+  }
+  normalizeHeader();
 })();
-
-
-
