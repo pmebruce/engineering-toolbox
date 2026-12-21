@@ -31,6 +31,8 @@ html[data-et] :is(.primary-result,.secondary-result){background:var(--et-tint)!i
 html[data-et] .result-card :is(.temperature-value,.temperature-value span,.result-label strong,.result-label small){color:var(--et-brand)!important}
 html[data-et] .card .open{border-color:var(--et-line);transition:none}
 html[data-et] .result-glow{display:none}
+html[data-et] body #demo-status.badge,html[data-et] body #install-button.tool-install,html[data-et] body #install-button.tool-install span,html[data-et] body .actions button#reset,html[data-et] body .actions button#export{background:var(--et-tint)!important;color:var(--et-brand)!important}
+html[data-et] body :is(.mode-options,.process-options) input:checked+span{background:var(--et-brand)!important;color:var(--et-surface)!important}
 html[data-et] :is(.temperature-value,.hero-value,.metric-value){font-variant-numeric:tabular-nums}
 html[data-et] .tool-install{background:#173e56!important;color:white!important;border-color:#7597aa!important}
 html[data-et] .tool-hero-nav{flex-wrap:wrap;gap:8px}
