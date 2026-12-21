@@ -7,3 +7,32 @@ textarea[hidden]{display:none}
 @media(max-width:760px){.chart svg g{font-size:22px}}
 
 label[hidden],#advanced-output[hidden]{display:none}.ab-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.ab-values>div{background:#edf5f8;border:1px solid #ccdee7;border-radius:12px;padding:14px;min-width:0}.ab-values span{display:block;font-size:13px;color:#476574}.ab-values strong{display:block;color:#173f55;font-size:20px;font-variant-numeric:tabular-nums;margin-top:8px;overflow-wrap:anywhere}.advanced-notes{margin-top:18px}.advanced-notes p{font-size:13px;line-height:1.8;color:#4a6371;overflow-wrap:anywhere}@media(max-width:400px){.ab-values strong{font-size:17px}}
+
+/* Keep the header aligned with the result card, including installed PWA mode. */
+main > header.hero {
+  background: #102d40;
+  color: #fff;
+  border-radius: 20px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.hero nav {margin:0 0 14px; flex-wrap:wrap}
+.hero nav a {display:inline-flex;align-items:center;min-height:44px}
+.hero :is(nav a,h1,.eyebrow,.description,.status) {color:#fff}
+.hero .description {margin:12px 0;line-height:1.55}
+.hero .status {margin:0;gap:8px}
+.hero #install:disabled {opacity:1;cursor:default}
+@media(max-width:760px){
+  main > header.hero {padding:16px 20px 18px}
+  .hero .identity {gap:12px}
+  .hero .identity img {width:48px;height:48px;border-radius:14px}
+  .hero .eyebrow {margin-bottom:4px}
+  .hero .status {gap:8px 6px}
+}
+@media(max-width:380px){
+  main > header.hero {padding:14px 16px 16px}
+  .hero .identity {gap:8px}
+  .hero .identity img {width:40px;height:40px}
+  .hero .identity h1 {text-wrap:balance}
+  .hero nav button {padding-inline:8px}
+}
