@@ -106,6 +106,17 @@ def run(b):
         url=ROOT+path+'?'+u.query
         p.goto(url,wait_until='domcontentloaded')
         p.wait_for_selector('#et-ui',state='attached')
+        card = p.locator('#et-info')
+        toggle = card.get_by_role('button',name='工程資訊')
+        toggle.wait_for(timeout=8000)
+        assert card.count()==1 and not card.locator('dl').is_visible(),key
+        assert card.get_attribute('data-topic')==('heat' if key=='battery-lab' else key),key
+        for state in [True,False,True]:
+            toggle.click(timeout=3500)
+            assert card.locator('dl').is_visible()==state,key
+            assert toggle.get_attribute('aria-expanded')==str(state).lower(),key
+        assert card.locator('dt').all_text_contents()==['計算原理','輸入與單位','適用條件','判讀提醒']
+        assert len(card.locator('dd:visible').all_text_contents())==4
         selector,expected=CASES[key]
         out=p.locator(selector+':visible').first
         out.wait_for()
@@ -129,6 +140,7 @@ def run(b):
                 p.goto(url+ref)
                 p.wait_for_timeout(180)
                 expand(p)
+                assert card.get_attribute('data-topic')==ref[1:],ref
                 inspect(p,key+ref,390)
         for label in TABS.get(key,[]):
             p.get_by_text(label,exact=True).first.click(timeout=5000)

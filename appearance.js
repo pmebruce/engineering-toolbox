@@ -454,4 +454,215 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
     header.querySelector('#install')?.classList.add('tool-install');
   }
   normalizeHeader();
+  // Engineering notes follow the same route and unit conventions as each calculator.
+  const engineeringNotes = {
+    'fluid-properties': [
+      '依流體種類與溫度查表或計算物性，運動黏度 ν = μ / ρ。',
+      '溫度用 °C。動力黏度 μ 以 Pa·s 或 mPa·s 表示，ν 以 m²/s 表示。',
+      '限所選流體的資料溫度與濃度範圍。空氣密度另受海拔影響。',
+      '匯入 CFD 前先核對濃度基準。1 mPa·s = 0.001 Pa·s。'],
+    'glycol-flow': [
+      '總壓降由沿程摩擦與局部損失相加。局部損失 Δp = Kρv² / 2。',
+      '使用實際流通尺寸與體積流量。矩形流道以水力直徑計算雷諾數。',
+      '適用穩定單相液流。黏度須對應冷卻液濃度及工作溫度。',
+      '並聯時確認輸入為總流量或單路流量。已含在實測曲線的接頭損失不要再加一次。'],
+    'cold-plate-calculator': [
+      '液體溫升 ΔT = Q / (ṁ cp)。平均壁溫由平均液溫加上對流溫差 Q / (hA) 求得。',
+      'Q 是損耗熱量（W），ṁ 是質量流率（kg/s），A 是受熱面積（m²）。',
+      '模型採矩形流道四周受熱，依流況估算對流係數。',
+      '結果代表流道平均壁溫。要估元件熱點，還需考慮底板熱擴散、介面熱阻與熱源分布。'],
+    'heat-exchanger-estimator': [
+      '用 ε–NTU 法估算換熱量。NTU = UA / Cmin，Cmin 是兩側較小的熱容量率。',
+      'UA 用 W/K。空氣與液體兩側的熱容量率均為質量流率乘比熱。',
+      '適用穩態顯熱交換。流向與空氣側換熱係數都會影響結果。',
+      '效能百分比是實際換熱量與理論上限的比值。核對選型時還要看兩側壓降。'],
+    'rack-liquid': [
+      '由歧管與支路的壓降平衡求分流，再用各路吸收的熱量計算液溫升幅。',
+      '先核對總流量（L/min）、托盤功率（kW）及由液冷帶走的比例。',
+      '適用穩態並聯系統。各支路阻抗須對應相同的流體與管路配置。',
+      '優先看溫度裕度最小的托盤。熱負載不均時，流量最低的支路未必最熱。'],
+    'cabinet-solar': [
+      '每面吸收的日照功率 = 入射輻照度 × 吸收率 × 面積，再依內外熱阻分配熱流。',
+      '輻照度用 W/m²，面積用 m²。場址模式須核對朝向、日期、當地時間與時區。',
+      '以各面穩態熱平衡估算。試驗預設與場址日照代表不同的邊界條件。',
+      '櫃內冷卻負載應採進入櫃內的熱量，直接加上全部吸收日照會忽略外表面散熱。'],
+    'heatsink-sizing': [
+      '由鰭片幾何、對流與輻射估算散熱量。等效熱阻 Rθ = 溫差 / 散熱功率。',
+      '尺寸依欄位用 mm，散熱功率用 W。環境溫度取散熱片附近的空氣溫度。',
+      '自然對流受安裝方向、鰭片間距和通道開口影響。輻射計算須核對表面放射率。',
+      '比較尺寸時固定相同溫差與擺放方向。增加鰭片可能同時限制空氣流通。'],
+    'mosfet-heatsink': [
+      '共用底座先承受總損耗。各顆接面溫度 Tj = 底座溫度 + 單顆損耗 × (RθJC + RθCS)。',
+      '總損耗用 W，個別熱阻用 K/W。進風溫度取鰭片入口處。',
+      '以共用底座溫度估算。旁通風、局部熱擴散與器件位置會改變實際溫度。',
+      '功率分配不均時先看最熱的一顆。使用風扇曲線時核對實際通過鰭片的風量。'],
+    'enclosure-thermal': [
+      '對各外表面加總自然對流與輻射散熱量，求與內部發熱功率平衡的殼溫。',
+      '輸入損耗功率（W）、外殼尺寸與環境溫度。輻射另受周圍表面溫度影響。',
+      '採穩態均溫外殼假設。靠牆、貼地或受遮蔽的面要調整散熱條件。',
+      '殼溫不能直接當作櫃內空氣溫度或元件接面溫度。'],
+    'thermal-resistance-converter': [
+      '平板一維導熱 R = t / (kA)。多層串聯時加總各層熱阻。',
+      '公式採厚度 t（m）、面積 A（m²）、導熱率 k（W/(m·K)），熱阻為 K/W。',
+      '適合熱流近似垂直、有效面積已知的材料層。',
+      '核對資料表給的是熱阻或面積正規化熱阻。介面接觸熱阻要另行確認。'],
+    'thermal-chain': [
+      '沿冷板路徑逐段計算溫差 ΔTᵢ = Q冷板 × Rᵢ，再由邊界溫度回推接面溫度。',
+      '功率用 W，熱阻用 K/W。冷板溫度取熱阻鏈定義的接觸面。',
+      '適用穩態集中熱阻模型。存在其他散熱路徑時，須先確認熱量分配。',
+      '先檢查溫降最大的段落。若熱阻已含介面材料，避免再次計入。'],
+    'pcb-k-v2': [
+      '面內熱傳以各層並聯近似，穿板方向按串聯熱阻計算，再評估散熱孔區的影響。',
+      '核對各層厚度、銅覆蓋率、孔徑與孔壁鍍銅厚度。等效導熱率用 W/(m·K)。',
+      '適合把指定區域均質化。銅箔連續性、局部銅島和孔群分布會影響熱流。',
+      '建立 CFD 材料時將穿板導熱率指定給板厚方向，散熱孔區需與整板分開判讀。'],
+    'fan-filter': [
+      '風扇可提供的壓差等於系統阻力時，兩條曲線的交點就是預估工作點。',
+      '先統一流量與壓差單位。換算面風速時使用對應濾網的迎風面積。',
+      '風扇與阻力曲線須使用相容的壓力定義及空氣條件，優先採用量測範圍內的交點。',
+      '比較乾淨與堵塞狀態。若交點不只一個，需搭配曲線斜率和實測確認。'],
+    'fan-noise': [
+      '獨立聲源先將分貝轉為能量比，相加後再取對數。轉速與降載評估使用頁面設定的關係式。',
+      '比較前統一聲壓級的頻率加權、量測距離與風扇工況。',
+      '距離換算採自由場近似。機櫃遮蔽、反射及風扇間干涉會改變聲壓。',
+      '降載時同時核對噪音上限和熱限制，確認目標轉速仍有足夠風量。'],
+    'noise-quick': [
+      '距離換算 L₂ = L₁ − 20 log₁₀(r₂/r₁)。獨立聲源以能量比相加。',
+      '兩個距離須使用相同單位。疊加時各聲源應換算到同一接收位置與相同加權。',
+      '距離公式適合自由場點聲源近似。近場或反射明顯的室內環境誤差較大。',
+      '兩個等音量且互不相關的聲源同時運轉，合計約增加 3 dB。'],
+    'busbar-loss': [
+      '本體電阻 R = ρL / A，焦耳損耗 P = I²R。接點損耗依設定另外計入。',
+      '長度取實際電流路徑。核對截面積、並聯數及每個接點的電阻單位。',
+      '電阻率隨材料與溫度改變，穩態溫度取決於選用的散熱條件。',
+      '匯入 FloTHERM 時區分本體與接點熱源。若模型已求解焦耳熱，避免重複灌入功率。'],
+    'capacitor-life': [
+      '以額定壽命和溫度加速倍率估壽命。紋波損耗按各頻段的有效電流平方乘 ESR 後加總。',
+      '壽命用 h，紋波電流用 A RMS，ESR 須對應工作頻率和溫度。',
+      '依資料表選擇額定壽命是否已含紋波。此工具的壽命公式以 40 °C 為環溫計算下限。',
+      '實測溫升與額定紋波修正要依模式擇用。推估年數仍需核對該系列原廠限制。'],
+    'battery-thermal-rc': [
+      '一階模型以 C × dT/dt = Q − (T − T環境) / R 描述溫度響應，時間常數 τ = RC。',
+      '時間用 s，發熱功率用 W，熱容量用 J/K。量測溫度與功率資料須對時。',
+      '把所選部件等效成單一溫度節點。測試過程應維持相近的冷卻條件。',
+      '檢查升溫與冷卻段的殘差。若持續偏向同一側，需檢查邊界變化或多重時間常數。'],
+    'humidity-lab': [
+      '由兩項濕空氣性質與大氣壓求狀態點，再比較露點、含濕比及焓值。',
+      '乾球、濕球與露點用 °C。含濕比以每公斤乾空氣所含的水量表示。',
+      'A、B 點比較時要核對氣壓與過程設定。相對濕度會隨乾球溫度改變。',
+      '判斷結露時比較最冷表面溫度與露點。判斷加除濕量時比較含濕比。'],
+    'pipe-condensation': [
+      '由環境溫濕度求露點，再用圓筒保溫層導熱與外部對流估算最外層表面溫度。',
+      '管徑與保溫厚度用 mm，導熱率用 W/(m·K)。保溫厚度指單側徑向厚度。',
+      '適用保溫連續、環境穩定的直管段。接頭、吊架與破損處需另查。',
+      '以外表面溫度減露點判讀裕度。反算棉厚時應使用預期最高露點條件。'],
+    'cabinet-humidity-stop': [
+      '逐階段計算露點。結露裕度 = 最冷表面溫度 − 該階段空氣露點。',
+      '各階段使用同一時段的氣溫（°C）、相對濕度（%）與表面溫度（°C）。',
+      '採分階段狀態點比較。輸入的表面溫度需反映停機後材料冷卻的情況。',
+      '找出裕度最小的階段。即使大於零，也要確認是否達到設定的設計裕度。'],
+    'cabinet-humidity-dehumidify': [
+      '由外氣與目標露點的含濕比差，計算漏氣、開門及內部水氣負荷。',
+      '穩態除濕量用 g/h。核對進氣量、每次換氣比例、開門頻率及恢復時間。',
+      '採櫃內空氣均勻混合近似。設備在低溫、低濕下的實際除濕量可能下降。',
+      '分別核對連續負荷與開門後的恢復需求，並查設備在該溫濕度下的能力。']
+  };
+  const cellNotes = {
+    heat: ['單顆不可逆熱 = I² × DCIR，可再加入熵熱項。','放電電流為正、充電為負。填入 DCIR 時核對 mΩ 與 Ω。','內阻與熵熱係數應對應相同 SoC、溫度及電流條件。','ACIR 與脈衝 DCIR 的量測時間尺度不同。輸入前先核對測試方法。'],
+    thermal: ['絕熱平均溫升 ΔT = Q × t / (m cp)。','發熱率用 W，時間用 s。質量由 g 換成 kg 後乘比熱。','假設沒有對外散熱，電芯溫度均勻。','可用來檢查熱容量尺度。要估計內部最高溫仍需空間熱傳模型。'],
+    coolant: ['液溫升幅 ΔT = Q / (ṁ cp)。','流量由 L/min 換算為 kg/s，須帶入液體密度。','此子工具採約 25 °C 的固定物性，濃度按質量比表示。','使用其他溫度或體積濃度時，請先核對物性。出口液溫不代表電芯溫度。'],
+    'hvac-sizing': ['由單櫃串並聯配置估算電芯電流與發熱量，再彙整空調負荷。','核對單櫃功率（kW）、單顆 DCIR（mΩ）和並聯路徑數。','假設並聯路徑均流。壽命末期的內阻及容量須分別調整。','比較新電池與壽命末期的發熱量，另核對櫃體得熱和輔機負荷是否已列入。'],
+    'cell-energy': ['額定能量 = 額定電壓 × 容量，再分別除以重量和體積。','電壓用 V，容量用 Ah。能量密度分為 Wh/kg 與 Wh/L。','採電芯外形尺寸與額定條件。','比較不同電芯時應統一放電倍率、截止電壓與測試溫度。'],
+    electrode: ['捲芯環形截面積除以一整圈的徑向節距，可估算帶材長度。','內徑、外徑和節距換成同一長度單位後計算。','採理想螺旋幾何，忽略壓縮、極耳與起終端餘量。','節距包含一整圈的正極、負極及隔膜，勿只填單片厚度。'],
+    'pack-energy': ['串數 × 並數 × 單顆額定能量，再依可用 SoC 區間換算。','單顆電壓用 V、容量用 Ah，整包能量以 kWh 表示。','假設電芯一致，能量與 SoC 區間成比例。','實際交付電量還會受最弱電芯、溫度及轉換效率限制。'],
+    'pack-mass': ['電池包總重 = 電芯總重 + 由能量回歸估算的其他部件重量。','單顆質量用 g，整包能量用 kWh，總重用 kg。','經驗式來自高壓車用電池包，架構差異會影響估算。','若已有結構件和冷卻系統的實際重量，請用零件清單核對。'],
+    precharge: ['理想 RC 充電的時間常數 τ = RC，初始電流 I₀ = V / R。','電阻用 Ω，輸入電容用 mF，計算時換成 F。','假設電容起始未充電，電源電壓固定。','核對目標電壓比例與充電時間。電阻還需按原廠脈衝能量與重複週期驗證。'],
+    'charge-time': ['充電時間 = 需補充能量 / 平均充電功率。','電量用 kWh，功率用 kW，時間由小時換算為分鐘。','以峰值功率的固定比例近似平均功率。','高 SoC 區間常會降功率，平均比例應對應本次充電區間。'],
+    bess: ['期初容量 = 需求可用電量 / 放電深度 / 容量保留率。','以 kWh 表示能量、kW 表示功率。百分比代入公式時先換成小數。','容量保留率需對應指定壽命及循環條件。','先確認需求電量的交付位置，避免重複計入效率損失。'],
+    range: ['續航距離 = 扣除保留量後的可用能量 / 每公里電耗。','電量由 kWh 換成 Wh，再除以 Wh/km。','採固定平均電耗，適合比較相近的駕駛條件。','使用低溫、高速或開啟空調時的實測電耗，可另估不利工況。']
+  };
+
+  const labels = ['計算原理','輸入與單位','適用條件','判讀提醒'];
+  const route = path.replace(/\/(docs|dist)\//, '/').replace(/\/(?:index\.html)?$/, '').split('/').pop();
+  const key = route === 'cabinet-humidity'
+    ? route + (new URLSearchParams(location.search).get('mode') === 'dehumidify' ? '-dehumidify' : '-stop')
+    : route;
+  const battery = key === 'battery-lab';
+  if (!battery && !Object.hasOwn(engineeringNotes, key)) return;
+
+  sheet.textContent += `
+  html[data-et] body #et-info {
+    box-sizing:border-box;display:block;grid-column:1/-1;position:relative;
+    width:min(100%,1180px,calc(100vw - 2 * var(--et-gutter,16px)));
+    min-width:0;margin:0 auto 16px;padding:0;border:1px solid #b8cfd8;
+    border-radius:16px;background:#fff;color:#102c40;box-shadow:none;
+    font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  }
+  html[data-et] body #et-info button {
+    display:flex!important;align-items:center;justify-content:flex-start;gap:10px;
+    box-sizing:border-box;width:100%;min-height:52px;height:auto;margin:0;
+    padding:12px 16px!important;border:0!important;border-radius:15px;
+    color:#102c40!important;background:#fff!important;box-shadow:none!important;
+    font-family:inherit;letter-spacing:normal;cursor:pointer;
+    font-size:17px!important;font-weight:700!important;line-height:1.5!important;
+  }
+  html[data-et] body #et-info button:focus-visible {outline:3px solid #00766a;outline-offset:2px}
+  html[data-et] body #et-info button[aria-expanded=true]{background:#e3f5f2!important;border-radius:15px 15px 0 0}
+  html[data-et] body #et-info svg {margin:0!important;padding:0;background:none;display:block;height:21px;width:21px;color:#006459;flex:none}
+  html[data-et] body #et-info button span {margin-left:auto;font-size:16px!important;color:#006459!important;font-weight:650}
+  html[data-et] body #et-info button:after {content:'';display:block;position:static;width:8px;height:8px;border:solid #006459;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 2px 0 0}
+  html[data-et] body #et-info button[aria-expanded=true]:after {transform:rotate(225deg);margin-top:4px}
+  html[data-et] body #et-info dl[hidden]{display:none!important}
+  html[data-et] body #et-info dl:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px 24px;margin:0;padding:16px;background:white;border-radius:0 0 15px 15px;text-align:left}
+  html[data-et] body #et-info dl div {min-width:0;background:transparent;padding:0;margin:0}
+  html[data-et] body #et-info dl dt,html[data-et] body #et-info dl dd {
+    display:block;margin:0;padding:0;background:transparent;text-align:left;
+    font-size:16px!important;line-height:1.65!important;letter-spacing:normal!important;
+    font-weight:500!important;color:#102c40!important;white-space:normal;overflow-wrap:anywhere;
+  }
+  html[data-et] body #et-info dl dt {font-weight:750!important;color:#006459!important;margin-bottom:4px}
+  `;
+
+  function mountEngineeringInfo(){
+    const header = document.querySelector('header.tool-hero,header.et-heading');
+    if (!header) return false;
+    if (document.getElementById('et-info')) return true;
+    const card = document.createElement('div');
+    card.id = 'et-info';
+    card.innerHTML = '<button type="button" aria-controls="et-info-body" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/></svg>工程資訊<span>展開</span></button><dl id="et-info-body" hidden></dl>';
+    const button = card.querySelector('button');
+    const list = card.querySelector('dl');
+    function populate(){
+      const tab = location.hash.slice(1);
+      const active = battery ? (Object.hasOwn(cellNotes,tab) ? tab : 'heat') : key;
+      card.dataset.topic = active;
+      const notes = battery ? cellNotes[active] : engineeringNotes[active];
+      list.replaceChildren(...labels.map((label,i)=>{
+        const pair=document.createElement('div');
+        const term=document.createElement('dt');
+        const value=document.createElement('dd');
+        term.textContent=label;
+        value.textContent=notes[i];
+        pair.append(term,value);
+        return pair;
+      }));
+    }
+    populate();
+    if (battery) window.addEventListener('hashchange',populate);
+    button.addEventListener('click',()=>{
+      list.hidden=!list.hidden;
+      button.setAttribute('aria-expanded',String(!list.hidden));
+      button.querySelector('span').textContent=list.hidden?'展開':'收合';
+    });
+    header.after(card);
+    return true;
+  }
+  // Client-rendered tools may mount after this deferred script.
+  if (!mountEngineeringInfo()) {
+    const observer = new MutationObserver(()=>{
+      if (mountEngineeringInfo()) observer.disconnect();
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+    window.setTimeout(()=>observer.disconnect(),15000);
+  }
 })();
