@@ -1,5 +1,5 @@
-const CACHE='engineering-toolbox-github-v12';
-const SHELL=['./appearance.js?v=1','./','./index.html','./style.css','./app.js','./manifest.webmanifest','./toolbox-icon-180-v3.png','./toolbox-icon-192-v3.png','./toolbox-icon-512-v3.png','./favicon-v3.ico','./pcb-k-v2/index.html'];
+const CACHE='engineering-toolbox-github-v13';
+const SHELL=['./appearance.js?v=2','./','./index.html','./style.css','./app.js','./manifest.webmanifest','./toolbox-icon-180-v3.png','./toolbox-icon-192-v3.png','./toolbox-icon-512-v3.png','./favicon-v3.ico','./pcb-k-v2/index.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('engineering-toolbox-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch', event => {

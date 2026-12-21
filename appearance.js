@@ -2,18 +2,12 @@
   'use strict';
   const root = document.documentElement;
   if (root.hasAttribute('data-et')) return;
-  const key = 'engineering-toolbox-appearance-v1';
-  const system = matchMedia('(prefers-color-scheme: dark)');
   const home = !!document.querySelector('#catalog .tool-group');
   const style = document.createElement('style');
   style.textContent = `
 @media screen {
 html[data-et]{--et-bg:#edf3f7;--et-surface:#fff;--et-text:#102d40;--et-note:#50677a;--et-line:#d5e1e9;--et-brand:#006f68;--et-tint:#dcf3ef;--et-warn:#934500;--et-error:#ae2836;--et-bar:#102d40;color-scheme:light}
-html[data-et=dark]{--et-bg:#08121d;--et-surface:#102233;--et-text:#e1f3ff;--et-note:#afc6da;--et-line:#304c60;--et-brand:#50e7cd;--et-tint:#103637;--et-warn:#ffbd73;--et-error:#ff9caa;--et-bar:#0c1c2c;color-scheme:dark}
 html[data-et],html[data-et] body{background:var(--et-bg)!important;color:var(--et-text)!important;--ink:var(--et-text);--line:var(--et-line);--muted:var(--et-note);--accent:var(--et-brand);--surface:var(--et-surface);--surface-2:var(--et-bg);--surface-3:var(--et-tint);--paper:var(--et-surface);--bg:var(--et-bg);--text:var(--et-text);--panel:var(--et-surface);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
-html[data-et=dark] body{background-image:linear-gradient(#19314544 1px,transparent 1px),linear-gradient(90deg,#19314544 1px,transparent 1px)!important;background-size:28px 28px!important}
-#et-mode{display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-width:0;padding:0 10px;min-height:44px;width:auto;max-width:100%;border-radius:10px;border:1px solid #7191a7;background:#102d40;color:white;font:600 15px/1.3 system-ui;cursor:pointer;white-space:nowrap;flex-shrink:0}
-#et-mode svg{height:18px;width:18px}
 #et-strip{background:var(--et-bar);padding:6px max(14px,calc((100% - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:10px}
 #et-strip a{color:white!important;text-decoration:none;font:600 16px/1.4 system-ui;padding:10px 0}
 html[data-et] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=button],[type=submit]),select,textarea){background-color:var(--et-bg)!important;color:var(--et-text)!important;border-color:var(--et-line)!important;caret-color:var(--et-brand);font-size:max(16px,1em);font-variant-numeric:tabular-nums}
@@ -36,11 +30,10 @@ html[data-et] body :is(.mode-options,.process-options) input:checked+span{backgr
 html[data-et] :is(.temperature-value,.hero-value,.metric-value){font-variant-numeric:tabular-nums}
 html[data-et] .tool-install{background:#173e56!important;color:white!important;border-color:#7597aa!important}
 html[data-et] .tool-hero-nav{flex-wrap:wrap;gap:8px}
-html[data-et] .tool-hero-nav #et-mode{margin-left:auto}
 html[data-et] .tool-hero-nav .tool-install{font-size:14px!important;padding:6px 9px!important}
 @media(max-width:520px){html[data-et] .tool-hero-nav .tool-install{order:3}html[data-et] .tool-hero-nav .tool-home-link{font-size:15px!important}}
 }
-@media print{#et-mode,#et-strip{display:none!important}}
+@media print{#et-strip{display:none!important}}
 `;
   const homeCSS = `
 @media screen{
@@ -65,37 +58,56 @@ html[data-et] .search-row input{background:var(--et-surface)!important}
 @media(max-width:355px){.brand img{display:none}}
 }`;
   if (home) style.textContent += homeCSS;
+  root.dataset.et='light';
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content='#102d40');
+  style.textContent += `@media screen{
+html[data-et]{--et-note:#344e60;--et-line:#c3d3df;--et-text:#102c40;--et-brand:#006459;--et-bg:#edf3f7;--et-surface:#fff;--et-tint:#e3f5f2}
+html[data-et] body{-webkit-font-smoothing:auto;text-rendering:optimizeLegibility}
+html[data-et] .masthead .count,html[data-et] .masthead .count b{color:white}
+html[data-et] body :is(.field-note,.tool-info summary,.card .description,.search-hint,.empty,.group-count,.unit,.input-unit,.field-unit,.hint,.help,.metric-label,.result-label small){font-size:16px!important;line-height:1.55!important}
+html[data-et] body :is(.field>span,.field label,.input-label,.metric>span,.metrics>div>span,.derived-values dt,.summary-details dt){font-size:17px!important;line-height:1.45!important;font-weight:600}
+html[data-et] body :is(.metric strong,.metric-value,.metric-card strong,.derived-values dd,.summary-details dd){font-size:22px!important;font-weight:750!important}
+html[data-et] :is(input[type=number],input[inputmode=decimal]){font-size:18px!important;font-weight:650!important}
+html[data-et] .tool-group .card .open{font-size:17px;font-weight:700}
+/* Keep every heat exchanger reading on a solid, light surface. */
+html[data-et] body:has(#effectivenessGauge) .page-glow,html[data-et] body:has(#effectivenessGauge) .result-hero::before,html[data-et] body:has(#effectivenessGauge) .gauge::after{display:none!important}
+html[data-et] body:has(#effectivenessGauge) :is(.engineering-panel,.result-hero,.input-panel,.formula-reference,.hx-flow-panel,.install-dialog){
+ --line:#c0d1dc;--muted:#344e60;--muted-strong:#203b51;--blue:#005f8c;--green:#007467;--orange:#984110;
+ background:#fff!important;color:#102c40!important;box-shadow:none!important;backdrop-filter:none!important
+}
+html[data-et] body:has(#effectivenessGauge) :is(.engineering-panel,.result-hero,.input-panel,.formula-reference,.hx-flow-panel,.install-dialog) :is(p,span,b,strong,em,small,dt,dd,label,legend,h2,h3,h4,summary,a,li,sub,code,figcaption,div):not(.check-icon){
+ color:#102c40!important;opacity:1;text-shadow:none!important
+}
+html[data-et] body:has(#effectivenessGauge) .workspace :is(.metric-grid,.derived-list){background:#bfd0da!important;border-color:#bfd0da!important}
+html[data-et] body:has(#effectivenessGauge) .workspace :is(.metric,.derived-list>div,.formula-card,.check,.input-wrap,.select-wrap,.flow-compare-card,.flow-diagram-active,.confidence-pill,.model-tag,.symbol-note,.formula-number),html[data-et] body:has(#effectivenessGauge) .hx-flow-panel :is(.flow-compare-card,.flow-diagram-active),html[data-et] body:has(#effectivenessGauge) .formula-reference :is(.formula-card,.symbol-note,.formula-number,.model-tag){
+ background:#fff!important;border-color:#c1d4de!important
+}
+html[data-et] body:has(#effectivenessGauge) .workspace :is(.gauge-card,.flow-diagram,.core b),html[data-et] body:has(#effectivenessGauge) .formula-reference .equation,html[data-et] body:has(#effectivenessGauge) #knownRating,html[data-et] body:has(#effectivenessGauge) .hx-flow-panel .flow-compare-card.selected{background:#e8f6f4!important;border-color:#96c4bf!important;backdrop-filter:none!important}
+html[data-et] body:has(#effectivenessGauge) #effectivenessGauge{background:conic-gradient(from 225deg,#007668 0 var(--gauge-angle),#bccfd3 var(--gauge-angle) 270deg,transparent 270deg)!important}
+html[data-et] body:has(#effectivenessGauge) #effectivenessGauge::before{background:#e8f6f4!important}
+html[data-et] body:has(#effectivenessGauge) #effectivenessGauge #gaugeValue{font-size:29px!important;color:#004f49!important;font-weight:800}
+html[data-et] body:has(#effectivenessGauge) .workspace .derived-list dt,html[data-et] body:has(#effectivenessGauge) .workspace .gauge-card span,html[data-et] body:has(#effectivenessGauge) .workspace .metric>span{font-size:17px!important;font-weight:600!important;line-height:1.45!important}
+html[data-et] body:has(#effectivenessGauge) .workspace .derived-list dd,html[data-et] body:has(#effectivenessGauge) .workspace .derived-list dd b,html[data-et] body:has(#effectivenessGauge) .workspace .metric strong,html[data-et] body:has(#effectivenessGauge) .workspace .gauge-card>div:last-child strong{font-size:22px!important;line-height:1.4!important;font-weight:750!important;color:#005c54!important}
+html[data-et] body:has(#effectivenessGauge) .workspace :is(.derived-list dd small,.check p,.gauge-card small,.metric small,.input-wrap em,.uncertainty,.field-note){font-size:16px!important;line-height:1.5!important;color:#324b5d!important}
+html[data-et] body:has(#effectivenessGauge) .workspace .check-icon{background:#006459!important;color:white!important}
+html[data-et] body:has(#effectivenessGauge) .workspace .check--warn .check-icon{background:#944600!important}
+html[data-et] body:has(#effectivenessGauge) .workspace .check--alert .check-icon{background:#a32927!important}
+html[data-et] body:has(#effectivenessGauge) .flow-schematic svg{background:#122e41!important;border-radius:10px}
+html[data-et] body:has(#effectivenessGauge) .hx-flow-panel a{text-decoration:underline}
+html[data-et] body:has(#effectivenessGauge) .workspace :is(.text-button,.button--quiet){color:#005451!important;background:#e5f5f2!important}
+html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#fff2ed!important;color:#92261a!important}
+@media(max-width:360px){html[data-et] body:has(#effectivenessGauge) .workspace .gauge-card{padding:10px;gap:10px}html[data-et] body:has(#effectivenessGauge) .workspace .derived-list>div{padding:12px}}
+}`;
   document.head.append(style);
-  const button = document.createElement('button');
-  button.id='et-mode'; button.type='button';
-  const values=['auto','light','dark'], labels=['跟隨系統','日間模式','夜間模式'];
-  let mode='auto';
-  function apply(){
-    const dark=mode==='dark'||(mode==='auto'&&system.matches);
-    root.dataset.et=dark?'dark':'light';
-    const i=values.indexOf(mode);
-    button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'+(dark?'<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>')+'</svg>'+labels[i];
-    button.title=labels[i]+'，點一下切換為'+labels[(i+1)%3];
-    button.setAttribute('aria-label',button.title);
-    document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=dark?'#0c1c2c':'#102d40');
-  }
-  function sync(){try{const v=localStorage.getItem(key);mode=values.includes(v)?v:'auto'}catch{}apply()}
-  button.onclick=()=>{mode=values[(values.indexOf(mode)+1)%3];try{localStorage.setItem(key,mode)}catch{}apply()};
-  sync();
-  system.addEventListener('change',()=>{if(mode==='auto')apply()});
-  addEventListener('storage',e=>{if(!e.key||e.key===key)sync()});
-  addEventListener('pageshow',sync);
   if(home){
-    document.querySelector('.masthead .count').replaceWith(button);
     document.querySelectorAll('.group-icon').forEach((el,i)=>el.textContent=String(i+1).padStart(2,'0'));
     document.querySelector('.tool-group').open=true;
     return;
   }
   const nav=document.querySelector('.tool-hero-nav,header nav');
-  if(nav)nav.append(button);
-  else{
+  if(!nav){
     const bar=document.createElement('div');bar.id='et-strip';
-    bar.innerHTML='<a href="/engineering-toolbox/">← 工程工具箱</a>';bar.append(button);document.body.prepend(bar);
+    bar.innerHTML='<a href="/engineering-toolbox/">← 工程工具箱</a>';document.body.prepend(bar);
     const old=document.querySelector('main > a[href="../"],header > a[href="../"]');
     if(old&&old.textContent.includes('工具箱'))old.hidden=true;
   }
@@ -151,9 +163,8 @@ html[data-et] .search-row input{background:var(--et-surface)!important}
     html[data-et] :is(.input-panel,.panel) :is(button.active,button[aria-pressed=true],button[aria-selected=true]) *{color:inherit!important}
     html[data-et] :is(header:not(.tool-hero):not(.section-heading),header:not(.tool-hero) nav){background:var(--et-bar)!important;color:#fff!important}
     html[data-et] body header:not(.tool-hero):not(.section-heading) :is(h1,small,a,p,.brand span,.brand strong,.status span,.eyebrow){color:#fff!important}
-    html[data-et] #et-mode,html[data-et] #et-strip #et-mode{color:white!important;background:#102d40!important}
-    html[data-et] button:not([class]):not(#et-mode):not(.active):not([aria-pressed=true]){background:var(--et-tint)!important;color:var(--et-brand)!important}
-    html[data-et] :is(.eyebrow,.text-button,.preset-button,.formula-box,.formula-box code,.formula-expression,.formula-expression *,.result-unit,.valid-badge,.confidence-pill,.file-button,.secondary,.quiet,button:not([class]):not(#et-mode)){background:var(--et-tint)!important;color:var(--et-brand)!important;border-color:var(--et-line)!important}
+    html[data-et] button:not([class]):not(.active):not([aria-pressed=true]){background:var(--et-tint)!important;color:var(--et-brand)!important}
+    html[data-et] :is(.eyebrow,.text-button,.preset-button,.formula-box,.formula-box code,.formula-expression,.formula-expression *,.result-unit,.valid-badge,.confidence-pill,.file-button,.secondary,.quiet,button:not([class])){background:var(--et-tint)!important;color:var(--et-brand)!important;border-color:var(--et-line)!important}
     html[data-et] :is(button.primary,button[type=submit]){background:var(--et-brand)!important;color:var(--et-surface)!important}
     html[data-et] :is(.app-shell,.shell,.workspace){background-color:transparent!important}
     html[data-et] :is(.panel,.metric-card,.result-card,.card,.input-wrap,.input-box,.input-combo,.unit-input,.field-input,.number-field,.tool-panel,.output-panel,.table-wrap){background:var(--et-surface)!important;color:var(--et-text)!important;border-color:var(--et-line)!important}
@@ -161,7 +172,6 @@ html[data-et] .search-row input{background:var(--et-surface)!important}
     html[data-et] :is(.warning,.warning-card,.warn,.alert,.errors,.error,.notice) :is(p,span,li,b,strong){color:inherit!important}
     html[data-et] :is(.metric strong,.metric-value,.hero-value,.result-value,.metrics b){color:var(--et-brand)!important}
     html[data-et] :is(.tool-hero-nav,header nav){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-    html[data-et] :is(.tool-hero-nav,header nav) #et-mode{margin-left:auto}
     html[data-et] :is(.tool-hero-nav,header nav) a{color:inherit!important}
     html[data-et] :is(.chart-wrap,.chart-container,.plot-wrap,.diagram-wrap){background:#f4f8fb!important;color:#17314c!important}
     html[data-et] :is(button,[role=tab]):is([aria-pressed=true],[aria-selected=true],.active,.is-active){background:var(--et-brand)!important;color:var(--et-surface)!important}
@@ -169,3 +179,4 @@ html[data-et] .search-row input{background:var(--et-surface)!important}
     document.head.insertBefore(ui,style);
   }
 })();
+
