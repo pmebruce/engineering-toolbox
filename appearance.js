@@ -104,12 +104,15 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
     document.querySelector('.tool-group').open=true;
     return;
   }
-  const nav=document.querySelector('.tool-hero-nav,header nav');
-  if(!nav){
-    const bar=document.createElement('div');bar.id='et-strip';
-    bar.innerHTML='<a href="/engineering-toolbox/">← 工程工具箱</a>';document.body.prepend(bar);
-    const old=document.querySelector('main > a[href="../"],header > a[href="../"]');
-    if(old&&old.textContent.includes('工具箱'))old.hidden=true;
+  // Reuse the page's own link. React pages render their own header after this script runs.
+  const back = document.querySelector('main > a[href="../"],header > a[href="../"],main > p:first-child > a[href="../"]');
+  if (back && back.textContent.includes('工具箱') && !document.querySelector('.tool-hero-nav,header nav')) {
+    const parent = back.parentElement;
+    const bar = document.createElement('div');
+    bar.id = 'et-strip';
+    bar.append(back);
+    if (parent.tagName === 'P' && !parent.children.length && !parent.textContent.trim()) parent.remove();
+    document.body.prepend(bar);
   }
   // Palette overrides for legacy pages.
   adapt();
