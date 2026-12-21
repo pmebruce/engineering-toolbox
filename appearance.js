@@ -116,6 +116,70 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   }
   // Palette overrides for legacy pages.
   adapt();
+  if (!location.pathname.includes('/cold-plate-calculator/')) {
+    style.append(document.createTextNode(`/* Explicit foreground/background pairs for computed results and expanded detail views. */
+@media screen {
+  html[data-et] body :is(output > .result, .hero-result:has(#lifeHours, #loss-total)) {
+    background:#e4f5f1!important; color:#102d40!important;
+    border:1px solid #a2ccc3!important;box-shadow:none!important;
+  }
+  html[data-et] body output > .result::before,
+  html[data-et] body output > .result::after {display:none!important}
+  html[data-et] body output > .result :is(h2,.sub,.metrics span),
+  html[data-et] body .hero-result:has(#lifeHours,#loss-total) :is(p,span,strong,b) {color:#17394b!important}
+  html[data-et] body output > .result :is(.big,.big .unit,.metrics b) {color:#00564d!important}
+  html[data-et] body output > .result .metrics {border-color:#a2ccc3!important}
+  html[data-et] body output > .result .status {background:#fff!important;color:#00574e!important}
+  html[data-et] body output > .result .status.bad {background:#fff2e6!important;color:#8d2915!important;border:1px solid #d78561}
+  html[data-et] body :is(.formula-box,.formula-card,.formula-expression,.formula,.calculation-steps,.equation,.layer-row,.reference-grid>div,.mode-switch,.unit-result,.layer-card-fields,.layer-share) {
+    background:#f3f7fa!important;color:#102d40!important;border-color:#c2d5df!important;
+    text-shadow:none!important;
+  }
+  html[data-et] body :is(.formula-box,.formula-card,.formula-expression,.formula,.equation,.layer-row,.reference-grid>div,.unit-result) :is(code,span,b,strong,small,em,h3,p,label,sub,sup,div):not(.number) {
+    color:#17364a!important;opacity:1;
+  }
+  html[data-et] body :is(.formula-box,.formula-expression,.formula,.equation,.layer-share-value,.unit-result) {overflow-wrap:anywhere;white-space:normal}
+  html[data-et] body .layer-row :is(.layer-card-number,.layer-share-value,.layer-field-label,.layer-share-label),html[data-et] body .reference-grid>div :is(span,strong) {
+    background:transparent!important;color:#153b49!important;font-size:16px!important;line-height:1.5!important;
+  }
+  html[data-et] body .layer-row button.delete-layer {background:#fff3f0!important;color:#942b19!important}
+  html[data-et] body .mode-switch label input+span,html[data-et] body .conversion-row button.swap-button,
+  html[data-et] body .loss-heat-result button {background:#fff!important;color:#13465a!important;border-color:#b8cfd8!important}
+  html[data-et] body .mode-switch label input:checked+span {background:#006459!important;color:white!important}
+  html[data-et] body :is(.chart-top .legend span,.chart-bottom .chart-key,.chart-bottom .chart-axis,.chart-section-title span,.chart-grid .chart-card p,.compare-switch>span,.result-value .result-unit,.result-row .result-value .result-unit) {color:#25495c!important}
+  html[data-et] body table tr .column-b {background:#fff5e9!important;color:#843609!important}
+  html[data-et] body .point-readout .point-letter {background:#005771!important;color:white!important}
+  html[data-et] body .point-readout:last-child .point-letter {background:#90400e!important;color:white!important}
+  html[data-et] body [role=option]:is([data-state=checked],[aria-selected=true]) {background:#006459!important;color:white!important}
+  html[data-et] body [role=option]:is([data-state=checked],[aria-selected=true]) span {color:white!important}
+  html[data-et] body .app-shell :is(.inline-switch button:not([aria-pressed=true]):not(.active),.form-footer button[data-variant=outline],.site-footer button) {color:#17465b!important;background:white!important;opacity:1}
+  html[data-et] body .app-shell .bend-row .field {opacity:1!important}
+  html[data-et] body .bend-row .field :is(label,input:disabled) {opacity:1!important;color:#304d60!important;-webkit-text-fill-color:#304d60}
+  html[data-et] body .app-shell button[data-variant=outline]:not([aria-pressed=true]):not(.active) small {color:#315161!important}
+  html[data-et] body:has(.tool-tabs) th span {color:inherit!important}
+}
+@media screen {
+  html[data-et] body .form-footer button.inline-flex {color:#17465b!important}
+  html[data-et] body #loss-transfer:disabled,html[data-et] body .compare-switch:has(input:disabled) {opacity:1!important;color:#344e60!important;background:#edf3f7!important;cursor:not-allowed}
+  html[data-et] body .compare-switch input:disabled+.switch-track {opacity:.65}
+  html[data-et] body #layerList .layer-row :is(.layer-share,.layer-name,.layer-thickness,.layer-k,.layer-unit,.delete-layer) {grid-area:auto!important}
+  html[data-et] body #layerList .layer-row {grid-template-columns:minmax(0,1fr)!important}
+  html[data-et] body #layerList .layer-card-fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,188px),1fr))}
+  html[data-et] body #layerList .layer-share {grid-template-columns:minmax(0,1fr);gap:6px}
+  html[data-et] body #layerList .layer-share-value {justify-self:start;white-space:normal;overflow-wrap:anywhere}
+  html[data-et] body #layerList .layer-field {grid-template-columns:minmax(0,1fr)}
+  html[data-et] body #layerList .layer-k-unit {color:#153b49!important;background:#edf3f7!important}
+  html[data-et] body #layerList .layer-row .share-track {background:#d1e0e9!important}
+  html[data-et] body #layerList .layer-row .share-track>span {background:#006459!important}
+}
+@media screen {
+  html[data-et] body [role=option]:not([data-state=checked]):not([aria-selected=true]) {background:white!important;color:#153b49!important}
+  html[data-et] body [role=option]:not([data-state=checked]):not([aria-selected=true]) span {color:#153b49!important}
+  html[data-et] body .custom-toggle>span {color:#344e60!important}
+  html[data-et] body #effectivenessGauge>div {background:#e8f6f4!important;border-radius:50%;line-height:1.2}
+}
+`));
+  }
   // Typography is shared by calculator pages. Leave charts, equations and the catalog independent.
   if (!document.querySelector('.temperature-path') && !location.pathname.includes('/cold-plate-calculator/')) {
     style.append(document.createTextNode(`@media screen {
@@ -271,5 +335,6 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
     document.head.insertBefore(ui,style);
   }
 })();
+
 
 
