@@ -116,6 +116,95 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   }
   // Palette overrides for legacy pages.
   adapt();
+  // Typography is shared by calculator pages. Leave charts, equations and the catalog independent.
+  if (!document.querySelector('.temperature-path') && !location.pathname.includes('/cold-plate-calculator/')) {
+    style.append(document.createTextNode(`@media screen {
+  html[data-et] body {
+    --et-title-size:24px;
+    --et-section-size:20px;
+    --et-label-size:17px;
+    --et-note-size:16px;
+    --et-value-size:22px;
+    --et-main-size:46px;
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+  }
+  html[data-et] body :is(h1,.tool-hero h1,.brand h1,.workspace h1) {
+    font-size:var(--et-title-size)!important;line-height:1.35!important;
+    font-weight:750!important;letter-spacing:normal!important;text-wrap:balance;
+  }
+  html[data-et] body :is(h2,.panel-heading h2,.panel-header h2,.summary-title,.section-title h2) {
+    font-size:var(--et-section-size)!important;line-height:1.4!important;
+    font-weight:700!important;text-wrap:balance;
+  }
+  html[data-et] body :is(header .description,.tool-hero-description,.tool-description,.note,.field-note,.helper,.field-help,.hint,.field-hint,.input-hint,.subtitle,.model-note,.result-label small,header>p:not(.eyebrow),.status #save-status,header #demo-status,.result>p,.result>strong>small,.result>span.tag) {
+    font-size:var(--et-note-size)!important;line-height:1.55!important;
+  }
+  html[data-et] body :is(.tool-hero-nav .tool-home-link,header nav>a,#et-strip a,.tool-hero-nav .tool-install,header nav button,.tool-tabs button,.app-mode-tabs button,.shape-switch button,.inline-switch button,.condition-tabs button) {
+    font-size:16px!important;line-height:1.4!important;white-space:normal!important;text-wrap:balance;
+  }
+  html[data-et] body :is(label:not(.sr-only),.field-label,.field>span,.field>label,.setting-label,.label,.result-label strong,.metric>span,.metric-label,.metrics>div>span,.result-top>span:first-child,.pressure-label,.stat dt,.hero-result>span:first-child,.summary-details dt,.derived-values dt,.result h2:not(:has(+ #results)),.tile>span,.result-primary .result-label,.input-label,.mode-options label span,.process-options label span) {
+    font-size:var(--et-label-size)!important;line-height:1.45!important;
+    min-width:0;overflow-wrap:anywhere;
+  }
+  html[data-et] body :is(.input-unit,.field-unit,.unit,.metric .units,.capacity-unit,.result-unit,.unit-input>b,.input-wrap>em,.compact-number-input>b,.total-pressure>span,.hero-result em,.big>span,.hero-value>span,.result-value small,.metric-value small,.input-box>span.field-unit,.stat dd small,.input-shell .unit){
+    font-size:var(--et-label-size)!important;line-height:1.4!important;letter-spacing:normal!important;
+  }
+  html[data-et] body :is(input[type=number],input[inputmode=decimal],input[inputmode=numeric],.field input[type=text]) {
+    font-size:18px!important;min-width:0;max-width:100%;font-variant-numeric:tabular-nums;
+  }
+  html[data-et] body :is(.metric strong,.stat dd,.metrics b,.metric-value,.metric-card strong,.derived-values dd,.summary-details dd,.highlight>strong,.bom-result>strong,.tile>b,.metric>b,.ab-values strong,.result-list dd,.result-list strong,.metric-value>span,.result-breakdown strong,section>output:not(.capacity-value)) {
+    font-size:var(--et-value-size)!important;line-height:1.35!important;letter-spacing:normal!important;
+    font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;
+  }
+  html[data-et] body :is(.total-pressure>strong,.hero-result>strong,.capacity-value,.hero-value>strong,.result .big,.card>.big,.result-primary .result-value,#operating .metric>b,.result>strong:has(small)) {
+    font-size:var(--et-main-size)!important;line-height:1.2!important;letter-spacing:-.035em!important;
+    font-variant-numeric:tabular-nums;
+  }
+  html[data-et] body :is(.field,.fields,.grid,.chart-controls,.tool-hero-copy,.input-line,.metric,.stat,.input-wrap,.field-control){min-width:0}
+  html[data-et] body :is(.enclosure,.chain) .layout>*,html[data-et] body:is(.enclosure,.chain) .layout>* {min-width:0}
+  html[data-et] body:is(.enclosure,.chain) .table-wrap {overflow-x:auto;max-width:100%}
+  html[data-et] body :is(.hero-result,.capacity-line,.total-pressure,.chart-controls,.status,.panel-heading){flex-wrap:wrap}
+  html[data-et] body .chart-controls label{flex-wrap:wrap}
+  html[data-et] body .chart-controls select{min-width:0;max-width:100%}
+}
+@media screen and (max-width:800px){
+  html[data-et] body {--et-main-size:38px}
+  html[data-et] body:is(.enclosure,.chain) .layout{grid-template-columns:minmax(0,1fr)}
+  html[data-et] body :is(.tool-hero-nav,.hero nav,header nav){gap:8px;flex-wrap:wrap}
+  html[data-et] body :is(.tool-hero-nav .tool-install,header nav button){padding-inline:9px!important}
+  html[data-et] body .identity {min-width:0;gap:12px}
+  html[data-et] body .identity img {width:48px;height:48px}
+  html[data-et] body .tool-hero-copy{overflow-wrap:anywhere}
+  html[data-et] body .tool-hero-main {gap:12px}
+  html[data-et] body .tool-kicker {font-size:12px!important;letter-spacing:.08em!important}
+  html[data-et] body .hero .eyebrow{font-size:12px!important;letter-spacing:.08em!important}
+  html[data-et] body .card .three {grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+}
+@media screen {
+  html[data-et] body .recharts-wrapper {max-width:100%}
+  html[data-et] body .recharts-responsive-container {min-width:0!important;max-width:100%}
+  html[data-et] body .grid>label {line-break:strict;word-break:normal;white-space:normal}
+  html[data-et] body :is(.result-row .result-value,.capacity-line .capacity-unit + small) {font-size:22px!important}
+  html[data-et] body :is(.tool-hero h1,.hero h1,header h1) {overflow-wrap:anywhere}
+  html[data-et] body :is(.tool-hero-description,.description,header>p.note){overflow-wrap:anywhere}
+  html[data-et] body :is(#networkStatus,#footer-offline,#offline-status){font-size:16px!important;line-height:1.5!important}
+  html[data-et] body footer:has(#networkStatus,#offline-status){flex-wrap:wrap;gap:8px}
+  html[data-et] body main>header:has(.identity):not(.hero){padding:16px 20px;border-radius:20px;margin-bottom:20px}
+  html[data-et] body main>header:has(.identity) nav{margin-bottom:14px}
+  html[data-et] body main>header:has(.identity) #install:disabled{opacity:1}
+  html[data-et] body main>header:has(.identity) .description{margin:12px 0}
+  html[data-et] body main>header:has(.identity) p.note{margin:0}
+  html[data-et] body .hero .status {gap:8px;flex-wrap:wrap}
+  html[data-et] body .result h2:has(+ #results){font-size:20px!important}
+  html[data-et] body :is(.grid:has(#metalK),.grid:has(#pressure),.grid:has(#lat),.grid:has(#latitude)){grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+}
+@media screen and (max-width:400px) {
+  html[data-et] body .result-breakdown>div {flex-wrap:wrap;gap:4px}
+  html[data-et] body .result-breakdown>div>span {white-space:normal;overflow-wrap:anywhere;min-width:0}
+}
+`));
+  }
   function adapt(){
     // Keep diagrams and plotted data in their authored palettes. Only adapt UI rules.
     const ui=document.createElement('style');
@@ -182,4 +271,5 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
     document.head.insertBefore(ui,style);
   }
 })();
+
 
