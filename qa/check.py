@@ -48,10 +48,66 @@ if local:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     ROOT = f'http://127.0.0.1:{server.server_port}/'
 
+# Assert actual painted SVG dimensions, including charts in secondary tabs.
+FIGURES = {
+    'fluid-properties': ('svg#chart',1),
+    'glycol-flow': ('.pressure-chart svg.recharts-surface',1),
+    'glycol-flow矩形流道': ('.pressure-chart svg.recharts-surface',1),
+    'glycol-flow系統分析': ('.system-chart svg.recharts-surface',1),
+    'heat-exchanger-estimator': ('.flow-schematic svg',1),
+    'cabinet-solar': ('main svg[role="img"]',2),
+    'mosfet-heatsink': ('#assembly,#plot',2),
+    'enclosure-thermal': ('#chart svg',1),
+    'thermal-chain': ('#chart svg',1),
+    'pcb-k-v2': ('main svg[role="img"]',2),
+    'fan-filter': ('#chart svg',1),
+    'fan-noise': ('#noise-chart svg',1),
+    'fan-noise距離換算': ('#prop-chart svg',1),
+    'fan-noise降載與轉速': ('#derating-chart svg',1),
+    'fan-noise實測風量': ('#speed-flowChart svg,#derating-chart svg',2),
+    'busbar-loss': ('svg.schematic',1),
+    'battery-lab#hvac-sizing': ('.chart-scroll svg',2),
+    'battery-thermal-rc': ('svg#chart',1),
+    'humidity-lab': ('#psych-chart svg',1),
+    'humidity-lab條件 B': ('#psych-chart svg',1),
+    'pipe-condensation': ('main svg[role="img"]',1),
+    'cabinet-humidity-stop': ('main svg[role="img"]',1),
+    'cabinet-humidity-dehumidify': ('main svg[role="img"]',1)
+}
+
+def verify_graphics(page,tag):
+    if tag not in FIGURES:
+        return
+    selector,minimum=FIGURES[tag]
+    page.wait_for_function("""([selector,minimum])=>{
+        const figures=[...document.querySelectorAll(selector)].filter(svg=>svg.getClientRects().length)
+        if(figures.length<minimum)return false
+        return figures.every(svg=>{
+            const r=svg.getBoundingClientRect()
+            if(r.width<90||r.height<40||getComputedStyle(svg).visibility!=='visible')return false
+            const painted=el=>{
+                const c=getComputedStyle(el), b=el.getBoundingClientRect()
+                return c.visibility==='visible' && Number(c.opacity)>0 &&
+                    (c.stroke!=='none'||c.fill!=='none') &&
+                    b.right>r.left && b.left<r.right && b.bottom>r.top && b.top<r.bottom
+            }
+            if(svg.matches('.recharts-surface')){
+                const lines=[...svg.querySelectorAll('.recharts-line-curve')]
+                return lines.length===2 && lines.every(line=>painted(line) &&
+                    getComputedStyle(line).stroke!=='none' &&
+                    line.getBoundingClientRect().width>r.width/2) &&
+                    svg.querySelectorAll('.recharts-cartesian-axis-tick-value').length>1
+            }
+            return [...svg.querySelectorAll('path,polyline,rect,circle,polygon,line,ellipse')]
+                .filter(el=>!el.closest('defs')&&painted(el)).length>=2
+        })
+    }""",arg=[selector,minimum],timeout=4500)
+
 errors = []
 def inspect(page, tag, width):
     page.set_viewport_size(dict(width=width,height=844))
     page.wait_for_timeout(350 if 'glycol' in tag else 100)
+    verify_graphics(page,tag)
     d = page.evaluate(CHECK)
     if d['w']>width or d['low'] or d['clip'] or not d['count']:
         errors.append((tag,width,d))
@@ -181,11 +237,25 @@ def run(b):
                 expand(p)
                 assert card.get_attribute('data-topic')==ref[1:],ref
                 inspect(p,key+ref,390)
+        if key=='glycol-flow':
+            p.fill('#flow','8')
+            p.wait_for_timeout(450)
+            verify_graphics(p,key)
+            p.fill('#flow','6')
+        if key in ('fluid-properties','fan-filter'):
+            dropdown,options = ('#chart-property',['rho','cp','k','mu']) if key=='fluid-properties' else ('#displayFlow',['m3/h','L/s','m3/s','CFM'])
+            for option in options:
+                p.select_option(dropdown,option)
+                verify_graphics(p,key)
         for label in TABS.get(key,[]):
             p.get_by_text(label,exact=True).first.click(timeout=5000)
             expand(p)
             p.wait_for_timeout(300)
             inspect(p,key+label,390)
+        if key=='fan-noise':
+            p.select_option('#speed-flowMode','measured')
+            p.fill('#speed-flowPoints','3200,3.9\n6000,7.2\n9360,11.3')
+            verify_graphics(p,'fan-noise實測風量')
     assert seen==set(CASES),set(CASES)-seen
 
 with sync_playwright() as w:
