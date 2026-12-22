@@ -15,7 +15,7 @@ CASES = {
  'rack-liquid': ('.metric strong',144),
  'cabinet-solar': ('.metric b',210.9),
  'heatsink-sizing': ('.capacity-value',161.8),
- 'mosfet-heatsink': ('.tile b',41.33),
+ 'mosfet-heatsink': ('.tile b',24.22),
  'enclosure-thermal': ('.result .big',38.8),
  'thermal-resistance-converter': ('.hero-result strong',0.020667),
  'thermal-chain': ('.result .big',59.7),
@@ -117,6 +117,15 @@ def run(b):
             assert toggle.get_attribute('aria-expanded')==str(state).lower(),key
         assert card.locator('dt').all_text_contents()==['計算原理','輸入與單位','適用條件','判讀提醒']
         assert len(card.locator('dd:visible').all_text_contents())==4
+        if key=='mosfet-heatsink':
+            assert p.locator('#n').input_value()=='4'
+            assert '3 條風道' in p.locator('#drawing-note').inner_text()
+            for view in ['side','back','front']:
+                p.locator(f'button[data-view="{view}"]').click()
+                assert p.locator(f'[data-view="{view}"]').get_attribute('aria-pressed')=='true'
+            p.fill('#n','12')
+            assert '41.33 W' in p.locator('#tiles').inner_text()
+            p.fill('#n','4')
         selector,expected=CASES[key]
         out=p.locator(selector+':visible').first
         out.wait_for()
