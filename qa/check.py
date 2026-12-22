@@ -73,6 +73,31 @@ def inspect(page, tag, width):
 def expand(page):
     page.evaluate("document.querySelectorAll('details').forEach(x=>x.open=true)")
 
+def check_fin_chart(p):
+    p.wait_for_function("""() => {
+        const chart = document.querySelector('.chart-panel .chart-container')
+        const svg = chart?.querySelector('svg.recharts-surface')
+        if (!svg || chart.clientWidth < 100) return false
+        const rect = svg.getBoundingClientRect()
+        const lines = [...svg.querySelectorAll('path.recharts-line-curve')]
+        return Math.abs(rect.width-chart.clientWidth)<2 && rect.height>100 &&
+            lines.length===3 && lines.every(line=>{
+                const r=line.getBoundingClientRect()
+                return r.width>rect.width/2 && r.left>=rect.left-1 &&
+                       r.right<=rect.right+1 && r.top>=rect.top-1 && r.bottom<=rect.bottom+1 &&
+                       getComputedStyle(line).stroke!=='none'
+            })
+    }""",timeout=6000)
+
+def horizontal_chart(p):
+    p.locator('#orientation').click()
+    p.get_by_role('option',name='水平擺放・鰭片朝上').click()
+    for _ in range(4):
+        p.get_by_role('button',name='減少一片鰭片').click()
+    assert p.locator('.fin-adjust span').inner_text().strip()=='10 片'
+    assert '水平鰭片朝上' in p.locator('.chart-description').inner_text()
+    check_fin_chart(p)
+
 def run(b):
     p=b.new_page(is_mobile=webkit,has_touch=webkit,device_scale_factor=3 if webkit else 1,service_workers='block',color_scheme='dark',viewport=dict(width=390,height=844))
     if '--candidate' in sys.argv:
@@ -140,7 +165,12 @@ def run(b):
         expand(p)
         for width in widths:
             inspect(p,key,width)
+            if key=="heatsink-sizing":
+                check_fin_chart(p)
         p.set_viewport_size(dict(width=390,height=844))
+        if key=='heatsink-sizing':
+            horizontal_chart(p)
+            print('Horizontal, 10 fins',out.inner_text(),flush=True)
         if key=='battery-lab':
             p.get_by_text('全部',exact=True).first.click()
             refs=p.locator('a.finder-card').evaluate_all('es=>es.map(e=>e.hash)')

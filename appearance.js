@@ -262,7 +262,9 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   html[data-et] body .card .three {grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
 }
 @media screen {
+  /* Recharts measures the outer container. Its inner sizing div can be 0px wide. */
   html[data-et] body .recharts-wrapper {max-width:100%}
+  html[data-et] body .chart-panel .chart-container .recharts-wrapper {max-width:none}
   html[data-et] body .recharts-responsive-container {min-width:0!important;max-width:100%}
   html[data-et] body .grid>label {line-break:strict;word-break:normal;white-space:normal}
   html[data-et] body :is(.result-row .result-value,.capacity-line .capacity-unit + small) {font-size:22px!important}
