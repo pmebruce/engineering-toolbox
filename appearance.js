@@ -347,6 +347,8 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
 @media screen {
   html[data-et] body :is(.tabbar,.app-mode-tabs,.shape-switch){background:white!important}
   html[data-et] body :is(.tabbar,.app-mode-tabs,.shape-switch) button {background:white!important;color:var(--et-note)!important}
+  /* Keep foreground and surface in sync throughout pipe shape changes. */
+  html[data-et] body .shape-switch button {transition:none!important}
   html[data-et] body :is(.tabbar,.app-mode-tabs,.shape-switch) button.active {background:var(--et-brand)!important;color:white!important}
   html[data-et] body :is(.saved-label,.section-index,.concentration-note,.stat dt,.stat small,.fine-print,.conversion-line,.support,.bend-angle strong,.form-footer span,.result-actions a,.panel th,footer,footer span,footer b,.sub,.fields .unit,.big span,label small,.metric small,.finder-heading p,.finder-heading span,.finder-card span,.tool-description,.panel-heading span,.result-primary .result-label,.part-head span,.panel .hint,.file-line span,.data-actions span,.fit-stats span) {color:var(--et-note)!important;opacity:1!important}
   html[data-et] body .result-card:not(.invalid-card) :is(.result-top span,.pressure-label,.pressure-equivalent,strong small,.result-note span,.result-note b,.section-title a,.metric span,.op-detail small,.dirty-summary,.note){color:var(--et-text)!important;opacity:1!important}
