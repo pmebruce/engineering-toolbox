@@ -11,8 +11,11 @@ export function enclosureFaces(p,Ts) {
     const Ra=9.81*a.beta*Math.abs(dt)*len**3/(a.nu*a.alpha);
     const buoyant=(kind==='up'&&dt>=0)||(kind==='down'&&dt<0);
     let Nu,valid=true,range='';
-    if(kind==='vertical') {Nu=Ra<=1e9?.68+.67*Ra**.25/(1+(.492/a.Pr)**(9/16))**(4/9):(.825+.387*Ra**(1/6)/(1+(.492/a.Pr)**(9/16))**(8/27))**2;range='10⁴ ≤ Ra ≤ 10¹³';valid=Ra>=1e4&&Ra<=1e13;}
-    else if(buoyant) {Nu=Ra<1e7?.54*Ra**.25:.15*Ra**(1/3);range='10⁴ ≤ Ra ≤ 10¹¹';valid=Ra>=1e4&&Ra<=1e11;}
+    if(kind==='vertical') {Nu=(.825+.387*Ra**(1/6)/(1+(.492/a.Pr)**(9/16))**(8/27))**2;range='10⁴ ≤ Ra ≤ 10¹²';valid=Ra>=1e4&&Ra<=1e12;}
+    else if(buoyant) {// Blend over one decade centered on Ra=1e7 so the power curve stays continuous.
+      const x=Math.max(0,Math.min(1,Math.log10(Math.max(1,Ra))-6.5));
+      const blend=x*x*(3-2*x);
+      Nu=(1-blend)*.54*Ra**.25+blend*.15*Ra**(1/3);range='10⁴ ≤ Ra ≤ 10¹¹';valid=Ra>=1e4&&Ra<=1e11;}
     else {Nu=.27*Ra**.25;range='10⁵ ≤ Ra ≤ 10¹⁰';valid=Ra>=1e5&&Ra<=1e10;}
     const hc=mode==='manual'?h:Nu*a.k/len;
     return {name,A,len,kind,count,Ra,h:hc,qc:hc*A*dt,qr:eps*5.670374419e-8*A*((Ts+273.15)**4-(Tr+273.15)**4),valid:mode==='manual'||valid||Math.abs(dt)<1e-8,range};
@@ -24,8 +27,11 @@ export function solveEnclosure(p) {
   if(enclosurePower(p,hi)<p.Q)throw Error('所需外殼溫度超過 500°C，已超出此初估模型範圍。');
   for(let i=0;i<85;i++){const mid=(lo+hi)/2;if(enclosurePower(p,mid)<p.Q)lo=mid;else hi=mid;}
   const Ts=(lo+hi)/2,faces=enclosureFaces(p,Ts), qc=faces.reduce((s,f)=>s+f.qc,0),qr=faces.reduce((s,f)=>s+f.qr,0);
+  const residual=qc+qr-p.Q, tolerance=Math.max(.01,.001*p.Q);
+  if(!Number.isFinite(residual)||Math.abs(residual)>tolerance)
+    throw Error(`熱平衡未收斂，殘差 ${residual.toPrecision(4)} W。請檢查輸入與模型範圍。`);
   const film=(Ts+p.Ta)/2+273.15;
-  return {Ts,faces,qc,qr,A:faces.reduce((s,f)=>s+f.A,0),capacity:enclosurePower(p,p.limit),filmValid:film>=250&&film<=500,residual:qc+qr-p.Q};
+  return {Ts,faces,qc,qr,A:faces.reduce((s,f)=>s+f.A,0),capacity:enclosurePower(p,p.limit),filmValid:film>=250&&film<=500,residual};
 }
 export function solveChain(p) {
   const layers=p.layers.map(l=>({...l,R:l.t/1000/(l.k*l.w*l.h/1e6)}));

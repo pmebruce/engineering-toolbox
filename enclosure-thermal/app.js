@@ -1,4 +1,4 @@
-import {solveEnclosure,enclosurePower,solveChain} from './calc.mjs';
+import {solveEnclosure,enclosurePower,solveChain} from './calc.mjs?v=1.1.0';
 const $=id=>document.getElementById(id), enc=document.body.classList.contains('enclosure');
 const SLUG=enc?'enclosure-thermal':'thermal-chain', KEY=SLUG+'-inputs-v1';
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—', escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -27,11 +27,11 @@ function graph(xs,ys,ref,current,xlabel,ylabel,color){
 }
 function renderEnclosure(p,r){
  const good=r.Ts<=p.limit,margin=p.limit-r.Ts;
- const pct=p.Q>0?r.qc/p.Q*100:0;
+ const pct=p.Q>0?r.qc/(r.qc+r.qr)*100:0;
  $('result').innerHTML=`<section class="result"><h2>預估外殼平均溫度</h2><div class="big">${fmt(r.Ts)} <span class="unit">°C</span></div><p class="sub">相對空氣溫升 ${fmt(r.Ts-p.Ta)} K · 有效散熱面積 ${fmt(r.A,3)} m²</p><span class="status ${good?'':'bad'}">${good?'低於':'超過'}外殼設定上限 ${fmt(Math.abs(margin))} °C</span><div class="metrics"><div><span>對流散熱${p.mode==='manual'?'（自訂 h）':''}</span><b>${fmt(r.qc)} W</b></div><div><span>淨輻射散熱</span><b>${fmt(r.qr)} W</b></div><div><span>上限時散熱能力</span><b>${fmt(r.capacity)} W</b></div></div></section>`;
  $('face-table').innerHTML=`<table><thead><tr><th>表面</th><th>面積 m²</th><th>h W/m²K</th><th>對流 W</th><th>輻射 W</th></tr></thead><tbody>${r.faces.map(f=>`<tr><td>${f.name}${f.A===0?'（略去）':''}</td><td>${fmt(f.A,3)}</td><td>${f.A?fmt(f.h,2):'—'}</td><td>${fmt(f.qc)}</td><td>${fmt(f.qr)}</td></tr>`).join('')}</tbody></table>`;
  let notes=[];const invalid=r.faces.filter(f=>f.A>0&&!f.valid);if(invalid.length)notes.push('以下表面的自然對流關係式超出建議範圍，結果包含外推：'+invalid.map(f=>`${f.name}（Ra=${f.Ra.toExponential(2)}；${f.range}）`).join('、')+'。');if(!r.filmValid)notes.push('空氣膜溫超出 250–500 K，空氣性質近似的可信度降低。');if(r.qc<0||r.qr<0)notes.push('負散熱量代表該環境正在向箱體供熱，淨散熱仍需滿足能量平衡。');
- $('warnings').innerHTML=`<div class="note">外殼平均溫度不代表元件溫度。${p.Q>0&&r.qc>=0&&r.qr>=0?`目前對流占 ${fmt(pct,0)}%，輻射占 ${fmt(100-pct,0)}%。`:''}能量平衡：${fmt(r.qc+r.qr,2)} W = 輸入 ${fmt(p.Q,2)} W。</div>`+notes.map(n=>`<div class="note warn">${n}</div>`).join('');
+ $('warnings').innerHTML=`<div class="note">外殼平均溫度不代表元件溫度。${p.Q>0&&r.qc>=0&&r.qr>=0?`目前對流占 ${fmt(pct,0)}%，輻射占 ${fmt(100-pct,0)}%。`:''}淨散熱 ${fmt(r.qc+r.qr,2)} W，輸入 ${fmt(p.Q,2)} W，平衡殘差 ${fmt(Math.abs(r.residual),4)} W。</div>`+notes.map(n=>`<div class="note warn">${n}</div>`).join('');
  const min=Math.min(p.Ta,p.Tr),max=Math.max(p.limit+10,r.Ts+15,min+30),xs=Array.from({length:61},(_,i)=>min+(max-min)*i/60);$('chart').innerHTML=graph(xs,xs.map(T=>enclosurePower(p,T)),p.Q,{x:r.Ts,y:p.Q},'外殼溫度 °C','散熱量 W','#087f87');
 }
 function renderChain(p,r){

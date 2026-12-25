@@ -16,7 +16,7 @@ CASES = {
  'cabinet-solar': ('.metric b',210.9),
  'heatsink-sizing': ('.capacity-value',161.8),
  'mosfet-heatsink': ('.tile b',24.22),
- 'enclosure-thermal': ('.result .big',38.8),
+ 'enclosure-thermal': ('.result .big',38.7),
  'thermal-resistance-converter': ('.hero-result strong',0.020667),
  'thermal-chain': ('.result .big',59.7),
  'pcb-k-v2': ('.metric b',1.6),
