@@ -626,6 +626,218 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   html[data-et] body #et-info dl dt {font-weight:750!important;color:#006459!important;margin-bottom:4px}
   `;
 
+  // Work in the calculator's original units. These factors convert to each group's base.
+  const groups={
+    air:['氣冷風量',{'CFM':.028316846592*60,'m³/h':1,'L/s':3.6,'m³/s':3600}],
+    liquid:['液冷流量',{'L/min':1,'US GPM':3.785411784,'m³/h':1000/60,'L/s':60}],
+    temp:['溫度',{'°C':1,'°F':5/9}],
+    delta:['溫差 / 溫升',{'K':1,'Δ°F':5/9}],
+    size:['尺寸',{mm:1,in:25.4,cm:10,'µm':.001,mil:.0254,m:1000}],
+    length:['距離',{m:1,ft:.3048}],
+    pressure:['壓力',{kPa:1,psi:6.894757293168,Pa:.001,bar:100,'mmH₂O':.00980665,'inH₂O':.24908891}],
+    speed:['風速',{'m/s':1,'ft/min':.00508}],
+    volume:['體積',{'m³':1,'ft³':.028316846592}],
+    mass:['重量',{kg:1,lb:.45359237}]
+  };
+  function convert(x,g,from,to){
+    const u=groups[g][1];
+    if(from===to)return x;
+    const bias=k=>k==='°F'?32:0;
+    return (x-bias(from))*u[from]/u[to]+bias(to);
+  }
+  // Only explicitly mapped values are editable. Never rewrite formulas, CSVs or plot labels.
+  const fieldMap={
+    'heat-exchanger-estimator':'airflow:風量:air liquidFlow:液體流量:liquid airInlet:入口氣溫:temp knownHot:液體入口:temp length:長:size width:寬:size thickness:厚:size',
+    'cold-plate-calculator':'flow-rate:液體流量:liquid inlet-temperature:入口液溫:temp channel-length:流道長:size channel-width:流道寬:size channel-height:流道高:size',
+    'glycol-flow':'flow:液體流量:liquid temperature:平均液溫:temp diameter:管內徑:size width:流道寬:size height:流道高:size length:直管總長:length roughness:粗糙度:size',
+    'rack-liquid':'@flow:總流量:liquid @inlet:入口液溫:temp @target:目標溫升:delta @diameter:歧管內徑:size @pitch:每段長度:size @pumpHead:關閉揚程:pressure',
+    'fan-filter':'reference:其他阻抗參考風量:air extra:其他壓降:pressure:Pa width:迎風寬:size height:迎風高:size',
+    'fan-noise':'flowTarget:目標風量:air distance:評估距離:length',
+    'mosfet-heatsink':'flow:過鰭風量:air speed:風速:speed qref:參考風量:air tin:進風溫度:temp limit:結溫上限:temp l:沿風向長:size w:鰭片區高:size h:伸出寬:size t:鰭片厚:size',
+    'heatsink-sizing':'ambient:環境溫度:temp sinkTemperature:散熱片溫度:temp chassisTemperature:機殼溫度:temp width:寬:size height:高度或長度:size finLength:鰭片伸出或高度:size finThickness:鰭片厚:size baseThickness:基板厚:size chassisDepth:機殼深度或高度:size',
+    'fluid-properties':'temperature:查詢溫度:temp altitude:海拔:length start:起始溫度:temp end:結束溫度:temp step:溫度間距:delta',
+    'enclosure-thermal':'Ta:環境溫度:temp Tr:輻射背景:temp limit:溫度上限:temp L:長:size W:寬:size H:高:size',
+    'thermal-chain':'Tplate:冷板接觸面:temp Ta:環境溫度:temp max:結溫上限:temp',
+    'cabinet-solar':'out:室外氣溫:temp inside:櫃內氣溫:temp w:寬:length d:深:length h:高:length',
+    'cabinet-humidity-dehumidify':'flow:連續外氣量:air:m³/h outT:外氣溫度:temp inT:櫃內溫度:temp target:目標露點:temp pressure:大氣壓力:pressure volume:有效容積:volume',
+    'cabinet-humidity-stop':'t0:白天氣溫:temp s0:白天表面:temp t1:夜間氣溫:temp s1:夜間表面:temp t2:清晨氣溫:temp s2:清晨表面:temp margin:目標裕度:delta',
+    'noise-quick':'from:量測距離:length to:評估距離:length',
+    'pipe-condensation':'air:環境溫度:temp liquid:液溫:temp margin:目標裕度:delta diam:管外徑:size pipe:保溫厚:size jointDiam:接頭外徑:size joint:接頭保溫厚:size',
+    'humidity-lab':'input-t:乾球溫度:temp input-tw:濕球溫度:temp input-p:大氣壓力:pressure input-v:空間體積:volume',
+    'pcb-k-v2':'width:區域寬:size height:區域高:size bore:成品內徑:size plate:孔壁銅厚:size:µm',
+    'busbar-loss':'temp:匯流排溫度:temp reference-temp:參考溫度:temp surroundings:周圍溫度:temp length:長:size width:寬:size thickness:厚:size',
+    'battery-thermal-rc':'ambient-constant:固定環境溫度:temp cell-mass:單顆重量:mass',
+    'battery-lab':'field-flow:液體流量:liquid field-T:電芯溫度:temp field-start:初始溫度:temp field-inlet:入口液溫:temp field-target:目標溫升:delta field-ambientTemp:介質溫度:temp field-allowRise:允許溫升:delta',
+    'capacitor-life':'to:規格溫度:temp tx:周圍溫度:temp heat:自熱溫升:delta ratedHeat:額定溫升:delta',
+    'thermal-resistance-converter':'thicknessValue:材料厚度:size'
+  };
+  const results={
+    'heat-exchanger-estimator':[['#liquidInletValue','需求入口液溫','temp'],['#liquidOutletValue','出口液溫','temp'],['#airOutletValue','出口氣溫','temp'],['#airRiseValue','氣溫升幅','delta']],
+    'cold-plate-calculator':[['.temperature-value','冷板均溫','temp'],['.temperature-value','出口液溫','temp',1]],
+    'enclosure-thermal':[['.result .big','外殼均溫','temp']],
+    'thermal-chain':[['.result .big','接面溫度','temp']],
+    'cabinet-solar':[['#metrics .metric b','外殼均溫','temp',2]],
+    'cabinet-humidity-stop':[['.highlight strong','最低裕度','delta']],
+    'mosfet-heatsink':[['#tiles .tile b','最高結溫','temp',1]],
+    'pipe-condensation':[['#summary .tile b','露點','temp']],
+    'capacitor-life':[['#maxTemp','允許最高溫度','temp']],
+    'glycol-flow':[['.total-pressure strong','總壓降','pressure']],
+    'fan-filter':[['#operating .metric b','工作風量','air']]
+  };
+  // End unit definitions
+  function mountUnits(card){
+    if(!fieldMap[key])return;
+    const root=document.createElement('details');
+    root.id='et-work-units';
+    root.innerHTML='<summary>工作單位 <span></span></summary><div class="eu-body"><div class="eu-modes"><button type="button">常用</button><button type="button">公制</button><button type="button">英制</button></div><div class="eu-choices"></div><p>溫度、溫差分開設定，不隨公英制切換。常用預設 CFM、L/min。選擇單位不改原值，每改一欄請按「套用」回填原欄位。原表、圖及匯出沿用原單位。</p><div class="eu-edit"></div><div class="eu-message" role="status"></div><div class="eu-results"></div></div>';
+    card.after(root);
+    const get=s=>root.querySelector(s);
+    const storage='et-work-units-v1';
+    let prefs={};
+    function load(){try{const p=JSON.parse(localStorage.getItem(storage));if(p&&typeof p==='object'&&!Array.isArray(p))prefs=p}catch{}}
+    load();
+    const defaults=g=>Object.keys(groups[g][1])[0];
+    const unit=g=>Object.hasOwn(groups[g][1],prefs[g])?prefs[g]:defaults(g);
+    const node=(tag,str)=>{const n=document.createElement(tag);n.textContent=str;return n};
+    const visible=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+    const val=id=>document.getElementById(id)?.value;
+    const displayUnit=id=>document.getElementById(id)?.selectedOptions[0]?.textContent.trim();
+    const rounds=x=>Number.isFinite(x)?String(Number(x.toPrecision(9))):'—';
+    const fields=fieldMap[key].split(' ').map(s=>s.split(':'));
+    function collect(){
+      const rows=[];
+      for(const [id,label,g,u] of fields){
+        const el=id.startsWith('@')?document.querySelector('[data-global="'+id.slice(1)+'"]'):document.getElementById(id);
+        if(!(el instanceof HTMLInputElement)||!visible(el)||el.disabled||el.readOnly)continue;
+        if(battery&&id==='field-target'&&!el.labels[0]?.textContent.includes('溫升'))continue;
+        let from=u||defaults(g);
+        if(key==='glycol-flow'&&id==='flow')from=val('flow-unit')==='m3h'?'m³/h':'L/min';
+        if(key==='fan-filter'&&id==='reference')from=displayUnit('displayFlow');
+        if(key==='fan-filter'&&id==='extra')from=displayUnit('displayPressure');
+        if(id==="speed"&&val("speed-unit")==="LFM")from="ft/min";
+        if(id==='altitude')from=val('altitude-unit');
+        if(id==='thicknessValue')from=({um:'µm',in:'in'})[val('thicknessUnit')]||val('thicknessUnit');
+        if(Object.hasOwn(groups[g][1],from))rows.push({id,label,g,el,from});
+      }
+      return rows;
+    }
+    function readings(){
+      const out=[];
+      if(visible(document.getElementById('formError')))return out;
+      for(const [selector,label,g,index=0] of results[key]||[]){
+        const el=document.querySelectorAll(selector)[index];
+        if(!visible(el))continue;
+        let from=defaults(g);
+        if(key==='glycol-flow')from=document.querySelector('select.pressure-unit')?.value;
+        if(key==='fan-filter')from=displayUnit('displayFlow');
+        const m=el.textContent.replaceAll(',','').replaceAll('−','-').trim().match(/^(?:升溫\s*)?([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/i);
+        if(m&&Object.hasOwn(groups[g][1],from))out.push([label,g,from,+m[1]]);
+      }
+      if(key==='rack-liquid')for(const el of document.querySelectorAll('#metrics .metric')){
+        const u=el.querySelector('em')?.textContent;
+        const g=({'L/min':'liquid','°C':'temp','kPa':'pressure','K':'delta'})[u];
+        const n=parseFloat(el.querySelector('strong')?.textContent.replaceAll(',',''));
+        if(g&&visible(el)&&Number.isFinite(n))out.push([el.querySelector('small').textContent,g,u,n]);
+      }
+      return out;
+    }
+    let signature='',pending;
+    function render(force=false){
+      const rows=collect(), out=readings();
+      const active=Object.keys(groups).filter(g=>rows.some(r=>r.g===g)||out.some(o=>o[1]===g));
+      if(root.hidden===Boolean(active.length))root.hidden=!active.length;
+      const names=active.map(unit).join(' · ');
+      if(get('summary span').textContent!==names)get('summary span').textContent=names;
+      if(!root.open)return;
+      const sig=JSON.stringify([names,rows.map(r=>[r.id,r.from,r.el.value])]);
+      if(force||sig!==signature){
+        signature=sig;
+        get('.eu-choices').replaceChildren(...active.map(g=>{
+          const label=node('label',groups[g][0]),select=document.createElement('select');
+          select.setAttribute('aria-label',groups[g][0]+'單位');
+          for(const u of Object.keys(groups[g][1]))select.add(new Option(u,u,false,u===unit(g)));
+          select.onchange=()=>save({[g]:select.value});
+          label.append(select);return label;
+        }));
+        get('.eu-edit').replaceChildren(...rows.map(({id,label,g,from,el})=>{
+          const row=node('div',''),to=unit(g),original=el.value;
+          const input=document.createElement('input'),btn=node('button','套用');
+          const x=original.trim()?Number(original):NaN;
+          input.type='text';input.inputMode='decimal';input.autocomplete='off';
+          input.setAttribute('aria-label',label+'（'+to+'）');
+          input.value=Number.isFinite(x)?rounds(convert(x,g,from,to)):'';
+          const initial=input.value;
+          btn.type='button';btn.disabled=true;btn.setAttribute('aria-label','套用'+label);
+          input.oninput=()=>{btn.disabled=input.value===initial};
+          input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();btn.click()}};
+          btn.onclick=()=>{
+            const current=collect().find(r=>r.id===id);
+            const msg=get('.eu-message');
+            if(!current||current.from!==from||current.el.value!==original){render(true);msg.textContent='原欄位已變更，請重新輸入。';return}
+            const target=current.el;
+            const str=input.value.trim().replace('−','-');
+            const raw=convert(Number(str),g,to,from);
+            if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(str)||!Number.isFinite(raw)||Math.abs(raw)>=1e18){
+              msg.textContent='請輸入有效的十進位數值。';return;
+            }
+            const text=Number(raw.toPrecision(13)).toLocaleString('en-US',{useGrouping:false,maximumSignificantDigits:14});
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(target,text);
+            target.dispatchEvent(new Event('input',{bubbles:true}));
+            target.dispatchEvent(new Event('change',{bubbles:true}));
+            render(true);
+            msg.textContent=label+'已回填 '+text+' '+from+'，請核對原表的範圍及警告。';
+          };
+          row.append(node('strong',label+' · '+to),input,btn);return row;
+        }));
+      }
+      const lines=out.map(([name,g,from,x])=>name+'　'+rounds(convert(x,g,from,unit(g)))+' '+unit(g)).join('\n');
+      if(get('.eu-results').textContent!==lines)get('.eu-results').textContent=lines;
+    }
+    function save(patch){
+      load();Object.assign(prefs,patch);
+      try{localStorage.setItem(storage,JSON.stringify(prefs));get('.eu-message').textContent='已記住此裝置的工作單位。'}
+      catch{get('.eu-message').textContent='此環境無法記住設定，僅套用本頁。'}
+      render(true);
+    }
+    const modes=[{}, {air:'m³/h'}, {air:'CFM',liquid:'US GPM',size:'in',length:'ft',pressure:'psi',speed:'ft/min',volume:'ft³',mass:'lb'}];
+    root.querySelectorAll('.eu-modes button').forEach((b,i)=>b.onclick=()=>{
+      const p=Object.fromEntries(Object.keys(groups).filter(g=>!['temp','delta'].includes(g)).map(g=>[g,defaults(g)]));
+      save({...p,...modes[i]});
+    });
+    function refresh(){clearTimeout(pending);pending=setTimeout(()=>render(),100)}
+    root.addEventListener('toggle',()=>render(true));
+    for(const event of ['input','change'])document.addEventListener(event,e=>{if(!root.contains(e.target))refresh()},true);
+    window.addEventListener('storage',e=>{if(e.key===storage){load();render(true)}});
+    window.addEventListener('pageshow',()=>{load();render(true)});
+    new MutationObserver(list=>{if(list.some(m=>!root.contains(m.target)))refresh()})
+      .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled']});
+    render();
+  }
+
+  sheet.textContent += `
+  #et-work-units[hidden]{display:none!important}
+  html[data-et] body #et-work-units{box-sizing:border-box;grid-column:1/-1;display:block;width:min(100%,1180px,calc(100vw - 2 * var(--et-gutter,16px)));min-width:0;margin:0 auto 16px;padding:0;border:1px solid #b8cfd8;border-radius:16px;background:#fff;color:#102c40;font:500 16px/1.45 system-ui,sans-serif;letter-spacing:normal}
+  html[data-et] body #et-work-units summary{cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:48px;box-sizing:border-box;list-style:none;font-size:17px!important;font-weight:700;color:#102c40!important}
+  #et-work-units summary::-webkit-details-marker{display:none}
+  #et-work-units summary span{margin-left:auto;font-size:16px!important;color:#006459!important;overflow-wrap:anywhere}
+  #et-work-units summary:after{content:'＋';color:#006459}
+  #et-work-units[open] summary:after{content:'−'}
+  #et-work-units .eu-body{padding:0 14px 14px}
+  #et-work-units .eu-modes{display:flex;gap:6px}
+  #et-work-units .eu-choices,#et-work-units .eu-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-top:12px}
+  html[data-et] body #et-work-units .eu-choices label{display:grid;grid-template-columns:1fr;gap:4px;margin:0;min-width:0;color:#102c40!important;font-size:16px!important}
+  #et-work-units .eu-edit>div{display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:6px;min-width:0}
+  #et-work-units .eu-edit strong{grid-column:1/-1;color:#102c40!important;font-size:16px!important;font-weight:650!important;white-space:normal;overflow-wrap:anywhere}
+  html[data-et] body #et-work-units :is(input,select,button){flex:1;box-sizing:border-box;display:block;position:static;width:100%;min-width:0;height:44px;margin:0;border:1px solid #9db6bf!important;border-radius:10px;padding:6px 10px!important;background:#fff!important;color:#102c40!important;font:600 17px/1.3 system-ui,sans-serif!important;text-align:left;letter-spacing:0!important}
+  html[data-et] body #et-work-units select{appearance:auto!important}
+  html[data-et] body #et-work-units button{cursor:pointer;text-align:center;background:#e3f5f2!important;color:#005d54!important}
+  html[data-et] body #et-work-units button:enabled:hover{background:#c7eee7!important}
+  html[data-et] body #et-work-units button:disabled{cursor:default;opacity:.6}
+  html[data-et] body #et-work-units :is(button,input,select,summary):focus-visible{outline:3px solid #00766a;outline-offset:2px}
+  html[data-et] body #et-work-units :is(p,.eu-message,.eu-results){white-space:pre-line;color:#344e60!important;font-size:16px!important;line-height:1.55;margin:10px 0 0;overflow-wrap:anywhere}
+  html[data-et] body #et-work-units .eu-results:not(:empty){padding:10px 12px;border-radius:10px;color:#005d54!important;background:#e3f5f2;font-weight:700}
+  @media print{#et-work-units{display:none!important}}
+`;
   function mountEngineeringInfo(){
     const header = document.querySelector('header.tool-hero,header.et-heading');
     if (!header) return false;
@@ -658,6 +870,7 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
       button.querySelector('span').textContent=list.hidden?'展開':'收合';
     });
     header.after(card);
+    mountUnits(card);
     return true;
   }
   // Client-rendered tools may mount after this deferred script.

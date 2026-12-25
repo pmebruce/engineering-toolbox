@@ -1,4 +1,4 @@
-import {FLOW,PRESSURE,calculate,interpolate,advancedResistance} from './calc.mjs?v=1.2';
+import {FLOW,PRESSURE,calculate,interpolate,advancedResistance} from './calc.mjs?v=1.2.2';
 const $=id=>document.getElementById(id),ids=['fanName','filterName','fanText','filterText','fanFlow','fanPressure','filterFlow','filterPressure','width','height','count','arrangement','speed','method','reference','extra','dirty','displayFlow','displayPressure','samples','resistanceType','density','viscosity','lengthScale','depth'];
 const units={CFM:'CFM','m3/h':'m³/h','L/s':'L/s','m3/s':'m³/s',Pa:'Pa',kPa:'kPa',mmH2O:'mmH₂O',inH2O:'inH₂O'};
 const example={fanName:'示範 120 mm 風扇',filterName:'示範濾網',fanText:'0, 95\n20, 88\n40, 72\n60, 50\n80, 27\n99, 0',filterText:'0, 0\n40, 7\n80, 23\n120, 46\n160, 77\n200, 115',fanFlow:'CFM',fanPressure:'Pa',filterFlow:'CFM',filterPressure:'Pa',width:'263',height:'120',count:'2',arrangement:'parallel',speed:'100',method:'interpolation',reference:'100',extra:'0',dirty:'1.5',displayFlow:'CFM',displayPressure:'Pa',samples:'21',resistanceType:'planar',density:'1.2',viscosity:'0.0000181',lengthScale:'1',depth:'10'};
@@ -63,8 +63,8 @@ function preview(){const hs=headers('all');$('preview-head').innerHTML='<tr>'+hs
 function download(text,type,name){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
 function csv(kind){if(!result)return;const rows=[headers(kind),...tableRows(kind)];const contents=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');download('\uFEFF'+contents,'text/csv;charset=utf-8',`fan-filter-${kind}.csv`);toast('已產生曲線 CSV');}
 for(const id of ids)$(id).addEventListener('input',()=>{
- if(id==='displayFlow'&&state){const q=Number($('reference').value);if(Number.isFinite(q))$('reference').value=Number((q*FLOW[state.displayFlow]/FLOW[$('displayFlow').value]).toPrecision(10));}
- if(id==='displayPressure'&&state){const p=Number($('extra').value);if(Number.isFinite(p))$('extra').value=Number((p*PRESSURE[state.displayPressure]/PRESSURE[$('displayPressure').value]).toPrecision(10));}
+ if(id==='displayFlow'&&state&&$('reference').value!==''){const q=Number($('reference').value);if(Number.isFinite(q))$('reference').value=Number((q*FLOW[state.displayFlow]/FLOW[$('displayFlow').value]).toPrecision(10));}
+ if(id==='displayPressure'&&state&&$('extra').value!==''){const p=Number($('extra').value);if(Number.isFinite(p))$('extra').value=Number((p*PRESSURE[state.displayPressure]/PRESSURE[$('displayPressure').value]).toPrecision(10));}
  if(!['displayFlow','displayPressure','samples','resistanceType','density','viscosity','lengthScale','depth'].includes(id))isDemo=false;
  update();save();
 });

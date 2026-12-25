@@ -53,7 +53,9 @@ export function calculate(s){
  if(!FLOW[s.displayFlow]||!PRESSURE[s.displayPressure]||!FLOW[s.fanFlow]||!PRESSURE[s.fanPressure]||(!FLOW[s.filterFlow]&&s.filterFlow!=='m/s')||!PRESSURE[s.filterPressure])throw Error('請選擇有效單位。');
  const n=number('count',1,8);if(!Number.isInteger(n))throw Error('風扇數量需為整數。');
  const speed=number('speed',10,150)/100,dirty=number('dirty',1,10),width=number('width',0.01,10000),height=number('height',0.01,10000),area=width*height/1e6;
- const reference=number('reference',0.001,1e6)*FLOW[s.displayFlow],extra=number('extra',0,1e6)*PRESSURE[s.displayPressure];
+ const reference=number('reference',0,Infinity)*FLOW[s.displayFlow],extra=number('extra',0,Infinity)*PRESSURE[s.displayPressure];
+ if(reference<1e-9||reference>1e6)throw Error('其他阻抗參考流量換算後需在 10⁻⁹ 至 10⁶ m³/s 之間。');
+ if(extra>1e9)throw Error('其他壓降換算後不可超過 10⁹ Pa。');
  const rawFan=parsePoints(s.fanText,'風扇 PQ'),rawFilter=parsePoints(s.filterText,'阻抗曲線');
  const fan=rawFan.map(({q,p})=>({q:q*FLOW[s.fanFlow]*speed*(s.arrangement==='parallel'?n:1),p:p*PRESSURE[s.fanPressure]*speed**2*(s.arrangement==='series'?n:1)}));
  const filter=rawFilter.map(({q,p})=>({q:q*(s.filterFlow==='m/s'?area:FLOW[s.filterFlow]),p:p*PRESSURE[s.filterPressure]}));

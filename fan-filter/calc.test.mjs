@@ -39,3 +39,9 @@ const bounded=advancedResistance({...settings,filterText:'0,0\n1,10\n2,12'});ass
 assert.throws(()=>advancedResistance({...settings,filterText:'0,0\n1,10'}));assert.throws(()=>advancedResistance({...settings,viscosity:''}));assert.throws(()=>advancedResistance({...settings,resistanceType:'volume',depth:'0'}));
 close(advancedResistance({...settings,extra:'500',dirty:'4'}).A,ab.A);
 console.log('Passed: Advanced A/B back-substitution, volume thickness, length scale, flow/pressure conversions, pure terms, nonnegative fit, invalid input, source isolation.');
+const smallRef={...base,reference:'1',displayFlow:'CFM',extra:'1'};
+for(const unit of Object.keys(FLOW)){
+ const r=calculate({...smallRef,reference:FLOW.CFM/FLOW[unit],displayFlow:unit});
+ close(r.roots[0].q,calculate(smallRef).roots[0].q);
+}
+assert.throws(()=>calculate({...base,reference:0}));
