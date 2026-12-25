@@ -832,7 +832,7 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   html[data-et] body #et-work-units select{appearance:auto!important}
   html[data-et] body #et-work-units button{cursor:pointer;text-align:center;background:#e3f5f2!important;color:#005d54!important}
   html[data-et] body #et-work-units button:enabled:hover{background:#c7eee7!important}
-  html[data-et] body #et-work-units button:disabled{cursor:default;opacity:.6}
+  html[data-et] body #et-work-units button:disabled{cursor:not-allowed;opacity:1!important;background:#edf3f7!important;color:#344e60!important;-webkit-text-fill-color:#344e60!important}
   html[data-et] body #et-work-units :is(button,input,select,summary):focus-visible{outline:3px solid #00766a;outline-offset:2px}
   html[data-et] body #et-work-units :is(p,.eu-message,.eu-results){white-space:pre-line;color:#344e60!important;font-size:16px!important;line-height:1.55;margin:10px 0 0;overflow-wrap:anywhere}
   html[data-et] body #et-work-units .eu-results:not(:empty){padding:10px 12px;border-radius:10px;color:#005d54!important;background:#e3f5f2;font-weight:700}
