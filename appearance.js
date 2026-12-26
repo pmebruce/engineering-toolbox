@@ -422,7 +422,7 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
   document.head.append(sheet);
   if (home) {
     document.querySelectorAll('.group-icon').forEach((el,i) => el.textContent = String(i+1).padStart(2,'0'));
-    document.querySelector('.tool-group').open = true;
+    // Keep the full category list in view on mobile.
     return;
   }
 
@@ -908,4 +908,192 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
     observer.observe(document.body,{childList:true,subtree:true});
     window.setTimeout(()=>observer.disconnect(),15000);
   }
+})();
+
+// Project values stay on this origin. Tools import a snapshot on explicit request.
+;(() => {
+ const key='engineering-toolbox-projects-v1';
+ const home=!!document.querySelector('#catalog .tool-group');
+ const tool=location.pathname.split('/').filter(x=>x&&x!=='index.html').pop();
+ const defs={
+  out:['輸出功率','W',0],eff:['效率','%',0.000001,100],loss:['總損耗','W',0],
+  air:['環境溫度','°C',-100,300],rh:['相對濕度','%',0,100],alt:['海拔','m',0,12000],
+  fluid:['冷卻液','wt%'],tin:['入口液溫','°C',-100,250],flow:['系統總流量','L/min',0],branch:['單片流量','L/min',0],
+  q:['元件熱負載','W',0],tj:['結溫上限','°C',-100,500],plate:['接觸面板溫','°C',-100,500],
+  inlet:['進風溫度','°C',-100,300],fans:['風扇數量','顆',1,999,1],dist:['評估距離','m',0.001],
+  amps:['導體電流','A',0],via:['穿板熱流','W',0],cell:['電芯溫度','°C',-70,150],
+  cap:['電容周圍溫度','°C',-40,150],night:['停機櫃內溫度','°C',-100,200],nightRH:['停機櫃內濕度','%',0,100]
+ };
+ const fluids={water:'水',eg50:'EG 50%',pg25:'PG 25%'};
+ const maps={
+  'busbar-loss':{amps:'current'},'pcb-via-ipc':{amps:'current',air:'Tamb',via:'Qvia'},
+  'battery-lab':{cell:'field-T'},'thermal-resistance-converter':{q:'powerValue'},
+  'pcb-k-v2':{via:'power'},'spreading-resistance':{q:'Q'},'heat-pipe':{q:'Q'},
+  'thermal-chain':{q:'P',tj:'max',plate:'Tplate',air:'Ta'},
+  'heatsink-sizing':{air:'ambient'},'forced-heatsink':{inlet:'Tin',q:'Q',alt:'altitude',fans:'fanCount'},
+  'mosfet-heatsink':{inlet:'tin',tj:'limit'},'fan-filter':{fans:'count'},
+  'fan-noise':{dist:'distance'},'noise-quick':{dist:'to'},
+  'glycol-flow':{tin:'temperature',flow:'flow'},
+  'cold-plate-calculator':{out:'output-power',eff:'efficiency',tin:'inlet-temperature',branch:'flow-rate',fluid:'radio'},
+  'heat-exchanger-estimator':{inlet:'airInlet',flow:'liquidFlow',fluid:'fluid',loss:'power'},
+  'rack-liquid':{tin:'[data-global=inlet]',flow:'[data-global=flow]'},
+  'enclosure-thermal':{air:'Ta',alt:'altitude',loss:'Q'},'cabinet-solar':{air:'out',alt:'altitude'},
+  'humidity-lab':{air:'input-t',rh:'input-rh'},'pipe-condensation':{air:'air',rh:'rh',tin:'liquid'},
+  'cabinet-humidity':new URLSearchParams(location.search).get('mode')==='stop'?{night:'t1',nightRH:'rh1'}:{air:'outT',rh:'outRh'},
+  'battery-thermal-rc':{air:'ambient-constant'},'capacitor-life':{cap:'tx'},
+  'fluid-properties':{fluid:'fluid',tin:'temperature'}
+ };
+ if(!home&&!Object.hasOwn(maps,tool))return;
+ let raw,db,dirty=false;
+ const active=()=>db.items.find(x=>x.id===db.id);
+ function read(){
+  try{
+   raw=localStorage.getItem(key);
+   db=raw===null?{id:'',items:[]}:JSON.parse(raw);
+   return Array.isArray(db.items)&&db.items.every(x=>typeof x.name==='string'&&x.values&&typeof x.values==='object');
+  }catch{return false}
+ }
+ const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
+ host.id='et-projects';
+ host.style.cssText='display:block;max-width:100%;min-width:0;grid-column:1/-1;';
+ const $=s=>root.querySelector(s);
+ const css=`<style>
+ :host{font:16px/1.5 system-ui,sans-serif;color:#19354b;--line:#cbdde6;--muted:#486576;--accent:#006c78}
+ *{box-sizing:border-box}details{border:1px solid var(--line);background:white;border-radius:14px;margin:0 auto 16px;max-width:1100px;overflow:hidden}
+ summary{padding:12px 14px;font-weight:750;cursor:pointer;overflow-wrap:anywhere;color:#123e56;background:#f1f8fa}
+ section{padding:12px 14px}button,select,input,a{font:inherit;border:1px solid #abc3cf;border-radius:9px;padding:8px;color:inherit;background:white;min-height:42px;min-width:0}
+ button,a{cursor:pointer;font-weight:650;color:var(--accent);text-decoration:none}button.main{color:white;background:var(--accent);border-color:var(--accent)}
+ label{display:block;font-weight:600;font-size:15px}input,select{display:block;width:100%;font-size:16px;margin:4px 0}
+ .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px 12px}
+ p,small{display:block;font-size:15px;color:var(--muted);margin:6px 0;overflow-wrap:anywhere}b,output{color:var(--accent);font-weight:700}
+ input[type=checkbox]{display:inline;width:20px;height:20px;min-height:0;vertical-align:middle;margin-right:8px;accent-color:var(--accent)}
+ [hidden]{display:none}summary span{float:right;color:var(--accent);font-size:15px}a{display:inline-block}
+ @media print{:host{display:none}}
+ </style>`;
+ function persist(next){
+  try{
+   if(localStorage.getItem(key)!==raw){alert('另一個分頁已更新專案，請重新整理後再編輯。');return false}
+   const s=JSON.stringify(next);localStorage.setItem(key,s);raw=s;db=next;dirty=false;return true;
+  }catch{alert('無法儲存，請檢查瀏覽器的儲存權限或剩餘空間。');return false}
+ }
+ function editor(open=false,msg=''){
+  const current=active();
+  root.innerHTML=css+`<details ${open?'open':''}><summary><span>管理專案</span>工程專案 · <b></b></summary><section>
+  <label>使用中的專案<select id="pick"><option value="">不使用專案</option></select></label>
+  <div class="row"><button id="new">＋ 新增專案</button><button id="dup">複製</button><button id="del">刪除</button><a href="./fluid-properties/">流體物性 ↗</a></div>
+  <form><label>專案名稱<input id="name" required maxlength="60" placeholder="例如 AI Power Shelf"></label>
+  <p>只填需要共用的條件。填妥輸出功率及效率後，自動計算總損耗。</p>
+  <div class="grid"></div><p id="calc"></p>
+  <details><summary>更多條件 · 風扇、元件與停機</summary><section class="grid"></section></details>
+  <div class="row"><button class="main">儲存並啟用</button><button id="cancel" type="button">取消</button></div></form>
+  <output role="status"></output><small>專案只保存在此瀏覽器。到工具頁展開專案並勾選帶入，手動更改只影響該工具。</small></section></details>`;
+  $('b').textContent=current?.name||'未啟用';$('output').textContent=msg;
+  for(const item of db.items)$('#pick').add(new Option(item.name,item.id));
+  $('#pick').value=db.id;
+  $('#dup').hidden=$('#del').hidden=!current;
+  const discard=()=>!dirty||confirm('放棄尚未儲存的修改？');
+  $('#pick').onchange=e=>{if(discard()&&persist({...db,id:e.target.value}))editor(true,'已切換');else e.target.value=db.id};
+  $('#del').onclick=()=>{if(confirm('刪除「'+current.name+'」及其共用條件？')&&persist({id:'',items:db.items.filter(x=>x.id!==db.id)}))editor(true,'已刪除')};
+  const form=$('form');let editId;
+  for(const [i,[k,[label,u,min,max,step]]] of Object.entries(defs).entries()){
+   const el=document.createElement('label');el.textContent=label+' ('+u+')';
+   el.insertAdjacentHTML('beforeend',k==='fluid'?'<select id="fluid"><option value="">未設定</option></select>':`<input type="number" id="${k}" min="${min}" max="${max??1e12}" step="${step||'any'}">`);
+   root.querySelectorAll('.grid')[i<13?0:1].append(el);
+  }
+  for(const [value,name] of Object.entries(fluids))$('#fluid').add(new Option(name,value));
+  function calc(){
+   const out=$('#out'),eff=$('#eff'),loss=$('#loss'),auto=out.value!==''&&+eff.value>0&&+eff.value<=100;
+   if(auto)loss.value=+(out.value*(100/eff.value-1)).toFixed(6);
+   else if(loss.readOnly)loss.value='';
+   loss.readOnly=auto;
+   $('#calc').textContent=auto?'總損耗 '+Number(loss.value).toLocaleString('zh-TW',{maximumFractionDigits:3})+' W（依效率計算）':'也可以直接填入已知總損耗。';
+  }
+  function fill(item,copy=false){
+   editId=copy?'':item?.id;form.hidden=false;$('#name').value=(item?.name||'')+(copy?' 副本':'');
+   $('#loss').readOnly=false;
+   for(const k in defs)$('#'+k).value=item?.values[k]??'';
+   calc();dirty=copy;form.querySelector('details').open=false;
+  }
+  if(current)fill(current);else form.hidden=true;
+  $('#new').onclick=()=>{if(discard()){fill();$('#name').focus()}};
+  $('#dup').onclick=()=>{if(discard()){fill(current,true);$('#name').focus()}};
+  $('#cancel').onclick=()=>{dirty=false;editor(true)};
+  form.oninput=()=>{dirty=true;$('output').textContent='尚未儲存';calc()};
+  form.onsubmit=e=>{
+   e.preventDefault();const name=$('#name').value.trim();
+   if(!name||db.items.some(x=>x.name===name&&x.id!==editId)){alert('請輸入不重複的專案名稱');return}
+   const values={};for(const k in defs){const v=$('#'+k).value;if(v!=='')values[k]=k==='fluid'?v:Number(v)}
+   const id=editId||crypto.randomUUID(),item={id,name,values};
+   if(persist({id,items:editId?db.items.map(x=>x.id===id?item:x):[...db.items,item]}))editor(true,'已儲存並啟用「'+name+'」');
+  };
+ }
+ function panel(){
+  const item=active();
+  host.hidden=!item;
+  if(!item){root.replaceChildren();return}
+  const v=item.values;
+  root.innerHTML=css+`<details><summary><span>帶入條件</span>專案 · <b></b></summary><section>
+  <div id="list"></div><div class="row"><button class="main">套用勾選值</button><a href="/engineering-toolbox/">管理專案</a></div>
+  <output role="status"></output><small>只修改所選欄位。請確認負載範圍、流體及使用模式。後續修改不會寫回專案。</small>
+  <details><summary>查看全部共用條件</summary><section id="all"></section></details></section></details>`;
+  $('b').textContent=item.name;
+  const describe=k=>defs[k][0]+' '+(k==='fluid'?fluids[v[k]]:v[k]+' '+defs[k][1]);
+  $('#all').textContent=Object.keys(defs).filter(k=>v[k]!=null).map(describe).join(' · ')||'尚未設定條件';
+  const options=[];
+  for(const [k,id] of Object.entries(maps[tool])){
+   if(v[k]==null)continue;
+   const row=document.createElement('label'),box=document.createElement('input');
+   box.type='checkbox';box.checked=k!=='loss'&&!(tool==='glycol-flow'&&k==='flow');
+   row.append(box,describe(k)+(k==='loss'?'（全數由此處散熱）':tool==='glycol-flow'&&k==='flow'?'（主管）':''));
+   $('#list').append(row);options.push({k,id,box});
+  }
+  if(!options.length){$('#list').textContent='目前沒有對應條件，可查看下方的專案數值。';$('button').hidden=true}
+  function put(id,value){
+   const el=id.startsWith('[')?document.querySelector(id):document.getElementById(id);
+   if(!el||el.disabled||el.readOnly)return false;
+   if(el.getAttribute('role')==='radio'||el.type==='radio'){
+    el.click();return el.checked||el.getAttribute('aria-checked')==='true';
+   }
+   if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(value)))return false;
+   if(el.type==='number'&&(!Number.isFinite(value)||(el.min!==''&&value<+el.min)||(el.max!==''&&value>+el.max)))return false;
+   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set.call(el,String(value));
+   for(const event of ['input','change'])el.dispatchEvent(new Event(event,{bubbles:true}));
+   return el.value===String(value)||(el.type==='number'&&el.value!==''&&Math.abs(+el.value-value)<1e-7);
+  }
+  function apply(k,id){
+   const value=v[k];
+   if(id==='radio')return Object.hasOwn(fluids,value)&&put('fluid-'+value,value);
+   if(tool==='fluid-properties'){
+    if(k==='fluid'){
+     const code={water:'Water',eg50:'MEG',pg25:'MPG'}[value];
+     return put(id,code)&&(code==='Water'||put('concentration',code==='MEG'?50:25));
+    }
+    if(document.getElementById('fluid').value==='Air')return false;
+   }
+   if(tool==='glycol-flow'&&k==='flow'&&document.getElementById('flow-unit')?.value!=='lpm')return false;
+   if(tool==='rack-liquid'&&k==='flow'&&document.querySelector('[data-global=mode]')?.value!=='flow')return false;
+   if(tool==='humidity-lab'&&k==='rh'&&!document.querySelector('input[value=rh]:checked'))return false;
+   if(tool==='battery-lab'&&!document.querySelector('label[for=field-T]')?.textContent.includes('電芯溫度'))return false;
+   return put(id,value);
+  }
+  $('button').onclick=()=>{
+   const chosen=options.filter(o=>o.box.checked),failed=[];
+   for(const {k,id} of chosen)if(!apply(k,id))failed.push(defs[k][0]);
+   $('output').textContent='已帶入 '+(chosen.length-failed.length)+' 項'+(failed.length?'。未帶入 '+failed.join('、')+'，請檢查模式、單位或允許範圍。':'');
+  };
+ }
+ function refresh(){
+  if(home&&dirty)return;
+  if(!read()){if(home){root.innerHTML=css+'<p>無法讀取本機專案，請檢查瀏覽器儲存權限。</p>'}else host.hidden=true;return}
+  if(home)editor();else panel();
+ }
+ function init(){
+  if(document.getElementById(host.id))return;
+  if(home)document.querySelector('.favorites-panel').before(host);
+  else {host.style.width='min(1100px,calc(100% - 28px))';host.style.margin='12px auto 0';document.body.prepend(host)}
+  refresh();
+  addEventListener('storage',e=>{if(!e.key||e.key===key)refresh()});
+  addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
