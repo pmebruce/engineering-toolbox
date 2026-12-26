@@ -166,6 +166,7 @@ def run(b):
     p=b.new_page(is_mobile=webkit,has_touch=webkit,device_scale_factor=3 if webkit else 1,service_workers='block',color_scheme='dark',viewport=dict(width=390,height=844))
     if '--candidate' in sys.argv:
         p.route('**/engineering-toolbox/appearance.js*',lambda r:r.fulfill(path=HERE.parent/'appearance.js'))
+        p.route('**/engineering-toolbox/guide.js*',lambda r:r.fulfill(path=HERE.parent/'guide.js',content_type='text/javascript'))
     resize_notices = {}
     def page_error(e):
         # WebKit may defer one chart notification when we resize the viewport.
@@ -195,6 +196,14 @@ def run(b):
         url=ROOT+path+'?'+u.query
         p.goto(url,wait_until='domcontentloaded')
         p.wait_for_selector('#et-ui',state='attached')
+        guide = p.locator('#et-guide')
+        guide.locator('#picture svg').wait_for(timeout=10000)
+        assert guide.locator('.params button').count()>0,key
+        assert guide.locator('#help').inner_text().strip(),key
+        guide.locator('#zoom').click()
+        guide.locator('#plus').click()
+        assert guide.locator('dialog svg').is_visible(),key
+        guide.locator('#close').click()
         card = p.locator('#et-info')
         toggle = card.get_by_role('button',name='工程資訊')
         toggle.wait_for(timeout=8000)

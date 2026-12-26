@@ -26,8 +26,8 @@ svg{width:100%;display:block}input[type=checkbox]{display:inline-block;width:20p
 .zoom-figure::backdrop{background:#0c293fc9}
 .zoom-figure .line{padding:0 3px 8px}.zoom-figure strong{margin-right:auto}
 .zoom-scroll{max-height:calc(94dvh - 88px);overflow:auto;overscroll-behavior:contain}
-.zoom-scroll svg{width:100%;min-width:620px}
-.zoom-scroll.fit svg{min-width:0}
+.zoom-scroll svg{width:100%;min-width:0;user-select:none;cursor:grab}
+.zoom-figure .line{flex-wrap:wrap}.zoom-figure button{min-width:40px;min-height:40px}
 @media(max-width:370px){.zoom-figure .line{gap:3px}.zoom-figure button{padding:5px;font-size:15px}.zoom-figure strong{font-size:15px}}
 .stack-tabs{display:flex;gap:5px;margin:0 0 10px}
 .stack-tabs button{flex:1;font-size:15px;padding:6px 3px;background:#f4f8fb}

@@ -1,5 +1,5 @@
 let view=1,compact=false;
-import {diagram,chart,stack,materials} from './figures.mjs';
+import {diagram,chart,stack,materials,budget} from './figures.mjs';
 import {network,airCase,liquidCase} from './model.mjs';
 import {FAN_PRESETS} from '../forced-heatsink/calc.mjs';
 const $=id=>document.getElementById(id);
@@ -89,7 +89,7 @@ function draw(){
   if(!Number.isFinite(r.T))throw Error('請檢查輸入範圍。');
   const sorted=[...r.layers].sort((a,b)=>b.sensitivity-a.sensitivity);
   const path=l=>['共','A','B','C'][l.path]+' · '+esc(l.name);
-  const output=box('接面到散熱面',tiles([['接面 Tj',r.T,'°C'],['接觸面',r.base,'°C'],['等效熱阻',r.total,'K/W',4],['容許接觸面',r.allowed,'°C']])+
+  const output=budget(mode,r,s)+box('接面到散熱面',tiles([['接面 Tj',r.T,'°C'],['接觸面',r.base,'°C'],['等效熱阻',r.total,'K/W',4],['容許接觸面',r.allowed,'°C']])+
    (r.margin<0?warn('結溫超限 '+fmt(-r.margin)+' K，請降低熱阻、損耗或冷卻邊界溫度。'):'')+
    table(['熱阻段','K/W','熱流 W','溫差 K'],r.layers.map(l=>[path(l),fmt(l.r,4),fmt(l.w,2),fmt(l.dt,2)]))+
    note('並聯段的溫差不可相加。共用段承受全部元件熱量。'))+
@@ -164,21 +164,34 @@ navigate();
 const zoom=document.createElement('dialog');
 zoom.className='zoom-figure';
 zoom.setAttribute('aria-label','工程圖放大檢視');
-zoom.innerHTML='<div class="line"><strong></strong><button type="button" data-scale>適合寬度</button><button type="button" data-close>關閉</button></div><div class="zoom-scroll"></div>';
+zoom.innerHTML='<div class="line"><strong></strong><button type="button" data-less aria-label="縮小">−</button><button type="button" data-more aria-label="放大">＋</button><button type="button" data-scale>適寬</button><button type="button" data-close>關閉</button></div><div class="zoom-scroll"></div>';
 document.body.append(zoom);
 const canvas=zoom.querySelector('.zoom-scroll'),scaleButton=zoom.querySelector('[data-scale]');
 zoom.querySelector('[data-close]').onclick=()=>zoom.close();
-scaleButton.onclick=()=>{
- const fit=canvas.classList.toggle('fit');
- scaleButton.textContent=fit?'放大圖':'適合寬度';
+let magnification=1,drag;
+function resizeFigure(value){
+ magnification=Math.min(4,Math.max(1,value));
+ canvas.firstElementChild.style.width=magnification*100+'%';
+ canvas.scrollLeft=(canvas.scrollWidth-canvas.clientWidth)/2;
+}
+scaleButton.onclick=()=>resizeFigure(1);
+zoom.querySelector('[data-more]').onclick=()=>resizeFigure(magnification+.5);
+zoom.querySelector('[data-less]').onclick=()=>resizeFigure(magnification-.5);
+canvas.onpointerdown=e=>{
+ if(e.pointerType==='mouse'){
+  drag=[e.clientX+canvas.scrollLeft,e.clientY+canvas.scrollTop];
+  canvas.setPointerCapture(e.pointerId);
+ }
 };
+canvas.onpointermove=e=>{if(drag)canvas.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY)};
+canvas.onlostpointercapture=()=>drag=null;
 document.addEventListener('click',e=>{
  const fig=e.target.closest('.engineering-figure');
  if(!fig||!e.target.closest('[data-zoom],svg'))return;
  zoom.querySelector('strong').textContent=fig.querySelector('strong').textContent;
  canvas.replaceChildren(fig.querySelector('svg').cloneNode(true));
- canvas.classList.remove('fit');
- scaleButton.textContent='適合寬度';
- zoom.showModal();canvas.scrollTo((canvas.scrollWidth-canvas.clientWidth)/2,0);
+ zoom.showModal();
+ resizeFigure(canvas.clientWidth<600?1.8:1);
+ canvas.scrollTop=0;
 });
 addEventListener('hashchange',()=>zoom.close());

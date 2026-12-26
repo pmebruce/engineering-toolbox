@@ -171,3 +171,20 @@ export function stack(r,s,selected,compact){
  }
  return tabs+figure('實體堆疊剖面',y+62,out,'由熱源往散熱面逐層展開。每層標示溫降與冷側溫度。尺寸為示意，等效熱阻不推算厚度。');
 }
+
+// Each marker uses a common temperature scale, including negative inlet temperatures.
+export function budget(mode,r,s){
+ const rows=mode==='air'?[['入口空氣',s.inlet,blue]]:mode==='liquid'?[['入口液溫',s.tin,blue],['最熱支路均液溫',r.rows[r.worst].avg,teal]]:[];
+ rows.push(['接觸面',r.base,teal],['接面 Tj',r.T,hot],['結溫上限',s.tj,ink]);
+ const values=rows.map(a=>a[1]),min=Math.min(...values),max=Math.max(...values);
+ const x=t=>12+336*(t-min)/(max-min||1);
+ const y=rows.length*53;
+ let art=rows.map(([label,t,c],i)=>{
+  const h=i*53;
+  return text(10,h+20,label,c,16,600,'start',160)+text(350,h+20,num(t,2)+' °C',c,17,700,'end',162)+
+   path('M12 '+(h+37)+'H348','#dae7f0',5)+path('M12 '+(h+37)+'H'+x(t),c,4)+circle(x(t),h+37,6,c);
+ }).join('');
+ const bad=r.margin<0;
+ art+=rect(4,y,352,44,bad?'#fff0e5':'#e1f5f0')+text(180,y+28,(bad?'超出上限 ':'結溫裕度 ')+num(Math.abs(r.margin),2)+' K',bad?hot:teal,19);
+ return figure('溫度分布與結溫裕度',y+50,art,'各列共用同一溫標，圓點越靠右越熱。接面比接觸面高 '+num(r.T-r.base,2)+' K。'+(mode==='liquid'?'取結溫最高的支路，防露裕度另行檢查。':'裕度為結溫上限減去接面溫度。'));
+}
