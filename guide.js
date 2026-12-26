@@ -3,6 +3,7 @@ export function mountGuide(card,key,notes,cellNotes) {
  const host=document.createElement('div');
  host.id='et-guide';
  host.style.cssText='grid-column:1/-1;width:min(100%,1180px,calc(100vw - 32px));margin:0 auto 16px;min-width:0';
+ host.hidden=true;
  card.before(host);
  const root=host.attachShadow({mode:'open'});
  const ink='#14364c',hot='#b63d20',heat='#ca5c10',purple='#6844aa',air='#057ba2',blue='#125cac',ok='#00735d',metal='#809bad',pale='#e7f2f9',copper='#da8843';
@@ -313,6 +314,9 @@ export function mountGuide(card,key,notes,cellNotes) {
    const n=controls.push(e)-1;
    return '<button data-n="'+n+'">'+esc(name)+'<span>'+esc(e.tagName==='SELECT'?unit(id):val(id))+' '+esc(u)+'</span></button>';
   }).join('');
+  // Client-rendered forms may become available after this module.
+  if(host.hidden&&!params&&document.readyState!=='complete')return;
+  host.hidden=false;
   const read=result(),summary=topic&&cellNotes?.[topic]?cellNotes[topic]:notes;
   const stamp=JSON.stringify([title,graphic,explanation,params,read,tab,topic]);
   if(stamp===prev)return;prev=stamp;
@@ -360,5 +364,6 @@ export function mountGuide(card,key,notes,cellNotes) {
  window.addEventListener('pageshow',schedule);
  const observer=new MutationObserver(schedule);
  observer.observe(document.body,{childList:true,characterData:true,subtree:true});
+ window.addEventListener('load',render,{once:true});
  render();setTimeout(render,500);
 }

@@ -198,7 +198,7 @@ def run(b):
         p.wait_for_selector('#et-ui',state='attached')
         guide = p.locator('#et-guide')
         guide.locator('#picture svg').wait_for(timeout=10000)
-        assert guide.locator('.params button').count()>0,key
+        guide.locator('.params button').first.wait_for(state='visible',timeout=10000)
         assert guide.locator('#help').inner_text().strip(),key
         guide.locator('#zoom').click()
         guide.locator('#plus').click()

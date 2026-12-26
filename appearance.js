@@ -898,7 +898,7 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
     });
     header.after(card);
     mountUnits(card);
-    import('/engineering-toolbox/guide.js?v=1').then(m=>m.mountGuide(card,key,engineeringNotes[key],cellNotes)).catch(err=>console.warn('圖例載入失敗',err));
+    import('/engineering-toolbox/guide.js?v=2').then(m=>m.mountGuide(card,key,engineeringNotes[key],cellNotes)).catch(err=>console.warn('圖例載入失敗',err));
     return true;
   }
   // Client-rendered tools may mount after this deferred script.
