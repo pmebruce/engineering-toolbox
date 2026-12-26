@@ -12,8 +12,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.js?v=1.0.0"></script>
+<link rel="stylesheet" href="./style.css?v=1.1.0">
+<script type="module" src="./app.js?v=1.1.0"></script>
 <style id="tool-hero-layout-v1">
 .tool-hero{max-width:1220px;margin:0 auto;padding:24px 26px 28px;color:var(--ink,#18314b);background:transparent}
 .tool-hero-nav{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}
@@ -34,6 +34,12 @@ header.tool-hero h1{margin:0!important;font-size:32px!important;font-weight:780!
   <p class="tool-hero-description">小熱源放在較大底板、散熱片或冷板上時，估算擴散熱阻與熱點溫度。</p>
 </header>
 <div class="layout">
+<section class="panel schematic-panel" aria-labelledby="schematic-heading">
+  <h2 id="schematic-heading"><span class="section-num">圖</span>3D 擴散熱阻說明圖</h2>
+  <p class="schematic-lead">小熱源把熱量灌進較大底板。熱流先向下、再向兩側扇形展開，所以熱源正下方的熱點溫度高於底板平均溫度。</p>
+  <div id="schematic"></div>
+  <p class="schematic-caption">俯視圖標示 a、b、c、d；剖面圖標示厚度 t、熱負載 Q，以及底面 h / R_sink 排到環境 T_amb。圖中比例為便於閱讀而調整，實際數值以標註為準。</p>
+</section>
 <form id="form" novalidate>
 <section class="panel"><h2><span class="section-num">01</span>熱源與底板</h2>
 <div class="fields">
@@ -80,7 +86,7 @@ T_avg = T_ref + Q (R_1D + R_spread,avg + 1/(h c d))</div>
 </details>
 </section>
 </div>
-<footer><span>計算在此裝置執行 · 不上傳輸入資料</span><span>v1.0.0</span></footer>
+<footer><span>計算在此裝置執行 · 不上傳輸入資料</span><span>v1.1.0</span></footer>
 <dialog id="install-help"><h2>加入手機主畫面</h2><p>iPhone：用 Safari 開啟，點「分享」→「加入主畫面」。</p><p>Android：用 Chrome 開啟，點選單中的「安裝應用程式」。</p><button id="close-help" type="button">知道了</button></dialog>
 </body>
 </html>

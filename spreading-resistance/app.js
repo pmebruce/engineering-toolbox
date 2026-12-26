@@ -1,4 +1,5 @@
 import {calculate, MATERIALS} from './calc.mjs';
+import {renderSchematic} from './schematic.mjs';
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 2) => Number.isFinite(n) ? n.toFixed(d) : '—';
 let deferred;
@@ -48,11 +49,20 @@ function chart(scan, tNow) {
     <text x="${W / 2}" y="${H - 2}" text-anchor="middle" fill="#4d6478" font-size="11">底板厚度 mm</text></svg>`;
 }
 
+function drawGuide(p, r) {
+  $('schematic').innerHTML = renderSchematic(p, r);
+}
+
+function preview() {
+  try { drawGuide(read(), null); } catch { /* keep the last readable drawing */ }
+}
+
 function update() {
   try {
     const p = read();
     const r = calculate(p);
     r.scan.Q = p.Q;
+    drawGuide(p, r);
     $('error').textContent = '';
     $('result').hidden = false;
     $('result').innerHTML = `<section class="result"><h2>預估熱點溫度</h2><div class="big">${fmt(r.Tmax, 1)} <span class="unit">°C</span></div><p class="sub">平均熱源 ${fmt(r.Tavg, 1)} °C · 底板平均 ${fmt(r.Tbase, 1)} °C</p><span class="status">面積比 ε = ${fmt(r.eps, 3)}</span><div class="metrics"><div><span>R_spread,max</span><b>${fmt(r.RsMax, 3)} K/W</b></div><div><span>R_spread,avg</span><b>${fmt(r.RsAvg, 3)} K/W</b></div><div><span>R_1D</span><b>${fmt(r.R1d, 3)} K/W</b></div></div></section>`;
@@ -74,6 +84,7 @@ function update() {
     $('chart').innerHTML = '';
     $('detail').innerHTML = '';
     $('warnings').innerHTML = '';
+    preview();
   }
 }
 

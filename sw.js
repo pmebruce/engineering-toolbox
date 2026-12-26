@@ -1,4 +1,4 @@
-const CACHE='engineering-toolbox-github-v22-thermal-tools';
+const CACHE='engineering-toolbox-github-v23-spreading-schematic';
 const SHELL=['./appearance.js?v=7','./','./index.html','./style.css','./app.js','./manifest.webmanifest','./toolbox-icon-180-v3.png','./toolbox-icon-192-v3.png','./toolbox-icon-512-v3.png','./favicon-v3.ico','./pcb-k-v2/index.html','./forced-heatsink/index.html','./spreading-resistance/index.html','./pcb-via-ipc/index.html','./heat-pipe/index.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('engineering-toolbox-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
