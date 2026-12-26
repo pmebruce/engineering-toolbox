@@ -93,3 +93,81 @@ export function chart({end,flow,sys,source},units){
  circle(259,284,5,hot)+text(271,289,source?'工作點':'指定流量',ink,15,600,'start');
  return figure('流量與壓差',301,out,source?'橘點為供壓與阻抗曲線的交點。':'橘點為指定流量所需的系統壓差。');
 }
+
+// An exploded stack is drawn per path. The shared prefix is evaluated at full power.
+export const materials={auto:'依名稱辨識',pkg:'封裝',tim:'導熱介面',pcb:'電路板',cu:'銅層',al:'鋁層',ceramic:'陶瓷',joint:'接觸面',other:'一般材料'};
+function material(l){
+ if(l.material&&l.material!=='auto'&&Object.hasOwn(materials,l.material))return l.material;
+ return [['joint',/接觸|contact/i],['tim',/TIM|膏|膠|墊|pad/i],['pcb',/PCB|電路板|FR4/i],['pkg',/封裝|package|MOSFET/i],['cu',/銅|copper|^Cu/i],['al',/鋁|alum|^Al/i],['ceramic',/陶瓷|ceramic|氧化鋁/i]].find(([,re])=>re.test(l.name))?.[0]||'other';
+}
+const colors={
+ pkg:['#667987','#364b5c','#213342'],tim:['#ffe8a9','#e4a52f','#b77b14'],
+ pcb:['#62b99b','#167059','#105143'],cu:['#ffd2a1','#d27b36','#924619'],
+ al:['#e2edf5','#9ab4c7','#638299'],ceramic:['#fffdf2','#d3cebc','#a39981'],
+ joint:['#ecb38e','#b4542c','#883f1e'],other:['#c2d1e8','#819cbe','#435c7d'],
+ sink:['#9ed4ef','#4285b5','#205179'],die:['#ffb07b','#c45328','#843820']
+};
+function slab(type,y,w,h,packed=false){
+ const [top,front,side]=colors[type],x=83-w/2;
+ const face=(points,c)=>'<polygon points="'+points+'" fill="'+c+'" stroke="'+side+'" stroke-width="0.8"/>';
+ let part=face(`${x},${y} ${x+26},${y-15} ${x+w+26},${y-15} ${x+w},${y}`,top)+
+ rect(x,y,w,h,front,side,0)+face(`${x+w},${y} ${x+w+26},${y-15} ${x+w+26},${y+h-15} ${x+w},${y+h}`,side);
+ if(type==='pcb')part+=repeat(6,i=>rect(x+5+i*(w-14)/5,y,4,h,'#e8a459','none',0)+circle(x+19+i*(w-14)/5,y-8,3,'#f2c778')+circle(x+19+i*(w-14)/5,y-8,1.5,'#105143'));
+ if(type==='pkg'&&!packed)part+=repeat(6,i=>rect(x+6+i*(w-19)/5,y+h-4,7,7,'#c6d1d6','#5b7484',1));
+ if(type==='joint')part+=path('M'+(x+1)+' '+(y+1)+' h'+(w-2),'#ffe4ca',1.5,'4 3');
+ if(type==='die')part+=repeat(5,i=>path('M'+(x+6+i*10)+' '+(y-2)+' l18 -11','#e28149',1));
+ return part;
+}
+export function stack(r,s,selected,compact){
+ const paths=[1,2,3].filter(id=>r.layers.some(l=>l.path===id));
+ const id=paths.includes(selected)?selected:paths[0]||0;
+ const common=r.layers.filter(l=>!l.path);
+ const branch=id?r.layers.filter(l=>l.path===id):[];
+ const layers=common.concat(branch);
+ const tabs='<div class="stack-tabs"><button data-stack="compact" aria-pressed="'+compact+'">'+(compact?'展開':'貼合')+'</button>'+(paths.length?paths.map(i=>'<button data-stack="'+i+'" aria-pressed="'+(id===i)+'">路徑 '+' ABC'[i]+'</button>').join(''):'')+'<button data-stack="flow" aria-pressed="false">熱流圖</button></div>';
+ const lead=(x,y)=>path('M'+x+' '+y+' H190','#7995a8',1.3)+circle(x,y,2.7,ink);
+ let out=rect(2,3,356,38,'#fff1e7')+text(180,28,'接面 '+num(r.T)+' °C  ·  '+num(s.q,2)+' W',hot,18)+
+ slab('die',71,58,9)+lead(141,68)+text(200,73,'晶粒發熱面',ink,16,700,'start');
+ let y=92,t=r.T;
+ const maxA=Math.max(1,...layers.filter(l=>l.kind==='k').map(l=>l.area));
+ const pieces=[{type:'die',w:58,h:9}];
+ layers.forEach((l,i)=>{
+  if(id&&i===common.length){
+   out+=rect(2,y,356,29,'#eaf6f4')+text(180,y+20,'路徑 '+' ABC'[id]+' 分流  '+num(l.w,2)+' W',teal,16);
+   y+=34;
+  }
+  const type=material(l);
+  const h=type==='joint'?2:l.kind==='k'?Math.min(27,4+Math.log2(1+l.t*5)*4):({pkg:23,tim:7,pcb:18}[type]||14);
+  const w=l.kind==='k'?Math.round(73+57*Math.sqrt(l.area/maxA)):({pkg:108,pcb:146,joint:130}[type]||126);
+  pieces.push({type,w,h,name:l.name,cold:t-l.dt});
+  const mid=y+35;
+  const yy=mid+7-h/2;
+  t-=l.dt;
+  const name=Array.from(l.name).length>10?Array.from(l.name).slice(0,9).join('')+'…':l.name;
+  out+=path('M96 '+(y+1)+' v11',hot,2)+arrow(96,y+14,90,hot)+slab(type,yy,w,h)+lead(109+w/2,mid)+
+   text(198,mid-14,(l.path?'':'共用 · ')+name,ink,16,700,'start',158)+
+   text(198,mid+6,l.kind==='k'?num(l.t,4)+' mm · '+num(l.area,2)+' mm²':'等效 '+num(l.r,4)+' K/W',line,15,600,'start',158)+
+   text(198,mid+27,'↓ '+num(l.dt,2)+' K · '+num(t,2)+' °C',teal,15,650,'start',158);
+  y+=73;
+ });
+ out+=path('M96 '+y+' v11',blue,2)+arrow(96,y+14,90,blue)+slab('sink',y+33,154,21)+lead(187,y+34)+
+ text(198,y+30,'散熱接觸面',blue,16,700,'start')+text(198,y+51,num(r.base,2)+' °C',blue,18,700,'start');
+ if(compact){
+  pieces.push({type:'sink',w:154,h:21});
+  let top=77,body='';
+  const solids=pieces.map((a,i)=>{
+   const yy=top;top+=a.h;
+   return slab(a.type,yy,a.w,a.h,true);
+  });
+  // Render back to front. Put color key beside the stack to keep thin layers legible.
+  const height=Math.max(top+34,107+layers.length*45);
+  body=rect(3,3,354,39,'#fff1e7')+text(180,29,'接面 '+num(r.T)+' °C · '+num(s.q,2)+' W',hot,18)+solids.reverse().join('')+
+   text(96,top+25,'接觸面 '+num(r.base)+' °C',blue,16)+text(277,67,'由上而下 · 冷側溫度',ink,15,650,'middle',155);
+  pieces.slice(1,-1).forEach((a,i)=>{
+   const yy=91+i*45;
+   body+=rect(201,yy-12,15,15,colors[a.type][1],colors[a.type][2],3)+text(224,yy,Array.from(a.name).slice(0,9).join(''),ink,16,650,'start',132)+text(224,yy+19,num(a.cold,2)+' °C',teal,15,600,'start');
+  });
+  return tabs+figure('貼合剖面',height,body,'層厚採示意比例，接觸熱阻以界面線表示。點「展開」查看各層尺寸及溫降。');
+ }
+ return tabs+figure('實體堆疊剖面',y+62,out,'由熱源往散熱面逐層展開。每層標示溫降與冷側溫度。尺寸為示意，等效熱阻不推算厚度。');
+}

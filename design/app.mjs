@@ -1,4 +1,5 @@
-import {diagram,chart} from './figures.mjs';
+let view=1,compact=false;
+import {diagram,chart,stack,materials} from './figures.mjs';
 import {network,airCase,liquidCase} from './model.mjs';
 import {FAN_PRESETS} from '../forced-heatsink/calc.mjs';
 const $=id=>document.getElementById(id);
@@ -22,7 +23,7 @@ const fluids={water:'水',eg50:'EG 50 wt%',pg25:'PG 25 wt%'};
 const get=k=>k.split('.').reduce((a,b)=>a[b],s);
 function set(k,v){const a=k.split('.'),last=a.pop();a.reduce((x,y)=>x[y],s)[last]=v}
 function field(k,title=label[k],min=0,max=1e6,step='any'){
- const val=get(k),attrs='data-k="'+k+'"';
+ const val=get(k)??'auto',attrs='data-k="'+k+'"';
  const widget=typeof min==='object'?'<select '+attrs+'>'+Object.entries(min).map(([v,t])=>'<option value="'+v+'" '+(String(val)===v?'selected':'')+'>'+t+'</option>').join('')+'</select>':
  '<input required type="number" '+attrs+' min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(val)+'">';
  return '<label>'+title+widget+'</label>';
@@ -34,11 +35,14 @@ const warn=t=>'<div class="warn">'+t+'</div>';
 const details=(t,body)=>'<details><summary>'+t+'</summary>'+body+'</details>';
 const link=(id,title)=>'<a href="../'+id+'/" target="_blank" rel="noopener">'+title+' ↗</a>';
 function layers(){
- return box('熱阻網路',note('共用段串聯在分流之前。同一路徑內各段串聯，A、B、C 並聯至同一接觸面。沒有元件的路徑不參與運算。')+
+ return box('熱阻網路',note('共用段串聯在分流之前。同一路徑內各段串聯，A、B、C 並聯至同一接觸面。上移、下移調整同一路徑的層序。剖面外觀只影響繪圖，材料參數請在「材料與尺寸」中設定。')+
  s.layers.map((l,i)=>{
  const k='layers.'+i+'.';
- return '<div class="block"><div class="line"><strong>第 '+(i+1)+' 段</strong><button data-del="'+i+'">移除</button></div><label>名稱<input required maxlength="22" data-k="'+k+'name" value="'+esc(l.name)+'"></label>'+
- fields(field(k+'path','位置',{0:'共用段',1:'路徑 A',2:'路徑 B',3:'路徑 C'}),field(k+'kind','計算方式',{r:'直接輸入',k:'材料與尺寸'}),...(l.kind==='k'?[field(k+'t','厚度 mm',0.00001),field(k+'k','k · W/(m·K)',0.00001),field(k+'area','面積 mm²',0.00001,1e9)]:[field(k+'r','熱阻 K/W',0.000001)]))+'</div>';
+ const same=s.layers.map((a,j)=>a.path===l.path?j:-1).filter(j=>j>=0);
+ const n=same.indexOf(i);
+ const move=(j,title)=>'<button data-move="'+i+'" data-to="'+j+'" '+(j==null?'disabled':'')+'>'+title+'</button>';
+ return '<div class="block"><div class="line"><strong>第 '+(i+1)+' 段</strong>'+move(same[n-1],'上移')+move(same[n+1],'下移')+'<button data-del="'+i+'">移除</button></div><label>名稱<input required maxlength="22" data-k="'+k+'name" value="'+esc(l.name)+'"></label>'+
+ fields(field(k+'material','剖面外觀',{...materials}),field(k+'path','位置',{0:'共用段',1:'路徑 A',2:'路徑 B',3:'路徑 C'}),field(k+'kind','計算方式',{r:'直接輸入',k:'材料與尺寸'}),...(l.kind==='k'?[field(k+'t','厚度 mm',0.00001),field(k+'k','k · W/(m·K)',0.00001),field(k+'area','面積 mm²',0.00001,1e9)]:[field(k+'r','熱阻 K/W',0.000001)]))+'</div>';
  }).join('')+'<button data-add="layer">＋ 新增熱阻</button>'+details('熱阻怎麼填？',note('材料熱阻 R = t/(kA)。使用 PCB 等效 k 時，如果已含通孔貢獻，請勿再並聯同一組通孔。每條支路都需完整連到相同的散熱面。')+link('pcb-k-v2','PCB 導熱')+' · '+link('spreading-resistance','3D 擴散')+' · '+link('heat-pipe','熱管極限')));
 }
 function airInputs(){
@@ -93,7 +97,7 @@ function draw(){
     sorted.map(l=>'<div class="line"><span style="overflow-wrap:anywhere">'+path(l)+'</span><strong>'+fmt(l.sensitivity/10,3)+' K</strong></div><div class="bar"><i style="width:'+100*l.sensitivity/sorted[0].sensitivity+'%"></i></div>').join(''));
   $('result').innerHTML=(mode==='air'?airResult(r):mode==='liquid'?liquidResult(r):'')+output;
   const preview=$('preview');
-  if(preview)preview.innerHTML=diagram(mode,r,s);
+  if(preview)preview.innerHTML=mode!=='network'?diagram(mode,r,s):view==='flow'?'<div class="stack-tabs"><button data-stack="1">實體堆疊</button><button aria-pressed="true" data-stack="flow">熱流圖</button></div>'+diagram(mode,r,s):stack(r,s,view,compact);
   $('live').className=r.margin<0||(mode==='liquid'&&(s.tin<r.minTin||r.hx?.balance>s.tin))?'bad':'';
   $('live').innerHTML='<b>Tj '+fmt(r.T)+' °C</b><span>裕度 '+fmt(r.margin)+' K</span><a href="#result">結果 ↓</a>'+(mode==='liquid'&&s.tin<r.minTin?'<span style="width:100%">防露不足 · 供液低於下限 '+fmt(r.minTin-s.tin,2)+' K</span>':'')+(r.hx?.balance>s.tin?'<span>換熱能力不足</span>':'');
  }catch(e){$('preview')?.replaceChildren();$('live').className='bad';$('live').textContent=e.message;$('result').replaceChildren()}
@@ -121,6 +125,13 @@ $('inputs').oninput=e=>{
 };
 $('inputs').onclick=e=>{
  const d=e.target.dataset;
+ if(d.stack==="compact"){compact=!compact;draw();return}
+ if(d.stack){view=d.stack==='flow'?'flow':Number(d.stack);draw();return}
+ if(d.move!=null){
+  const i=+d.move,j=+d.to;
+  [s.layers[i],s.layers[j]]=[s.layers[j],s.layers[i]];
+  changed();render();return;
+ }
  if(d.add==='layer')s.layers.push(layer('新增段',0.1));
  else if(d.add==='group')s.groups.push(group());
  else if(d.del!=null&&s.layers.length>1)s.layers.splice(+d.del,1);
