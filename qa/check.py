@@ -197,6 +197,9 @@ def run(b):
         p.goto(url,wait_until='domcontentloaded')
         p.wait_for_selector('#et-ui',state='attached')
         guide = p.locator('#et-guide')
+        guide.locator('#fold').wait_for(timeout=10000)
+        if guide.locator('#fold').get_attribute('aria-expanded')=='false':
+            guide.locator('#fold').click()
         guide.locator('#picture svg').wait_for(timeout=10000)
         guide.locator('.params button').first.wait_for(state='visible',timeout=10000)
         assert guide.locator('#help').inner_text().strip(),key

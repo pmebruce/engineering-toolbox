@@ -1,3 +1,4 @@
+import {plot} from '../plot.mjs';
 import {calculate} from './calc.mjs';
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d) : '—';
@@ -27,19 +28,10 @@ function read() {
 }
 
 function chart(p) {
-  const W = 560, H = 260, l = 52, r = 16, t = 18, b = 42;
-  const temps = Array.from({length: 21}, (_, i) => 20 + i * 5);
-  const qs = temps.map(temp => calculate({...p, temp}).Qmax);
-  const ymax = Math.max(...qs, p.Q, 1) * 1.12;
-  const x = v => l + (v - 20) / 100 * (W - l - r);
-  const y = v => H - b - v / ymax * (H - t - b);
-  const d = qs.map((v, i) => `${i ? 'L' : 'M'}${x(temps[i]).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  return `<svg class="chart" role="img" aria-label="毛細極限熱負載對工作溫度" viewBox="0 0 ${W} ${H}">
-    <text x="${l}" y="12" fill="#4d6478" font-size="11">Q_max W</text>
-    <path d="${d}" fill="none" stroke="#087f87" stroke-width="3"/>
-    <line x1="${l}" x2="${W - r}" y1="${y(p.Q)}" y2="${y(p.Q)}" stroke="#d77934" stroke-dasharray="5 5"/>
-    <circle cx="${x(p.temp)}" cy="${y(calculate(p).Qmax)}" r="6" fill="#18314b" stroke="#fff" stroke-width="2"/>
-    <text x="${W / 2}" y="${H - 2}" text-anchor="middle" fill="#4d6478" font-size="11">工作溫度 °C</text></svg>`;
+  const xs=[...new Set([...Array.from({length:21},(_,i)=>20+i*5),p.temp])].sort((a,b)=>a-b);
+  return plot({title:'毛細極限熱負載對工作溫度',xlabel:'工作溫度 °C',ylabel:'毛細極限 W',
+    xs,ys:xs.map(temp=>calculate({...p,temp}).Qmax),ref:p.Q,refName:'熱負載',
+    point:{name:'毛細極限',x:p.temp,y:calculate(p).Qmax}});
 }
 
 function update() {

@@ -1,3 +1,4 @@
+import {plot} from '../plot.mjs';
 import {solveEnclosure,enclosurePower,solveChain} from './calc.mjs';
 const $=id=>document.getElementById(id), enc=document.body.classList.contains('enclosure');
 const SLUG=enc?'enclosure-thermal':'thermal-chain', KEY=SLUG+'-inputs-v1';
@@ -17,13 +18,8 @@ function renderLayers(){
 function syncLayers(){layers=[...$('layers').querySelectorAll('.layer')].map(row=>Object.fromEntries([...row.querySelectorAll('input[data-key]')].map(el=>[el.dataset.key,el.dataset.key==='name'?el.value:(el.value===''?'':Number(el.value))])));}
 function visibility(){if(enc){$('manualh').classList.toggle('hidden',$('mode').value!=='manual');}else $('other-path').classList.toggle('hidden',!$('parallel').checked);}
 function graph(xs,ys,ref,current,xlabel,ylabel,color){
- const W=560,H=250,l=56,r=18,t=22,b=43;
- const xmin=xs[0],xmax=xs.at(-1),ymin=Math.min(0,...ys,ref), ymax=Math.max(...ys,ref,1)*1.08;
- const x=v=>l+(v-xmin)/(xmax-xmin)*(W-l-r),y=v=>H-b-(v-ymin)/(ymax-ymin)*(H-t-b);
- const ticks=Array.from({length:5},(_,i)=>{const v=ymin+(ymax-ymin)*i/4;return `<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="#e2eaf0"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end" fill="#60778a" font-size="11">${fmt(v,0)}</text>`;}).join('');
- const d=xs.map((v,i)=>`${i?'L':'M'}${x(v).toFixed(2)},${y(ys[i]).toFixed(2)}`).join(' ');
- const dot=current&&current.x>=xmin&&current.x<=xmax?`<circle cx="${x(current.x)}" cy="${y(current.y)}" r="5" fill="${color}" stroke="white" stroke-width="2"/>`:'';
- return `<svg class="chart" role="img" aria-label="${escape(xlabel+'對'+ylabel+'關係；橘色虛線表示'+(enc?'目前熱負載':'接面溫度上限'))}" viewBox="0 0 ${W} ${H}">${ticks}<text x="${l}" y="12" fill="#60778a" font-size="11">${ylabel}</text><line x1="${l}" x2="${W-r}" y1="${y(ref)}" y2="${y(ref)}" stroke="#d77934" stroke-dasharray="5 5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>${dot}${[xmin,(xmin+xmax)/2,xmax].map(v=>`<text x="${x(v)}" y="${H-b+20}" fill="#60778a" text-anchor="middle" font-size="11">${fmt(v,0)}</text>`).join('')}<text x="${W/2}" y="${H-5}" text-anchor="middle" fill="#60778a" font-size="11">${xlabel}</text></svg>`;
+ return plot({title:xlabel+'與'+ylabel,xlabel,ylabel,xs,ys,point:current,ref,color,
+  refName:enc?'目前熱負載':'接面溫度上限'});
 }
 function renderEnclosure(p,r){
  const good=r.Ts<=p.limit,margin=p.limit-r.Ts;

@@ -267,11 +267,11 @@ export function mountGuide(card,key,notes,cellNotes) {
  .params span{color:#006766;margin-left:5px}.params{margin:6px 0 10px}
  .read{background:#eaf3f9;padding:9px 10px;border-radius:9px;margin-top:8px;font-size:15px}
  .read:empty,[hidden]{display:none!important}dialog{width:min(96vw,1000px);max-width:96vw;max-height:94dvh;border:0;border-radius:12px;background:white;padding:10px;color:#16354b}dialog::backdrop{background:#102738cf}
- .scroll{overflow:auto;max-height:calc(94dvh - 105px);overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;margin-top:10px}
+ .scroll{overflow:auto;max-height:calc(94dvh - 175px);overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;margin-top:10px}
  .scroll svg{max-width:none;cursor:grab}.scroll svg:active{cursor:grabbing}
  @media(min-width:840px){.layout{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;align-items:center}article{padding:16px 20px}}
  @media(max-width:440px){article{padding:10px}nav button{padding:7px 4px}.row button{padding:7px 8px}b{font-size:17px}.params{gap:5px}}
- </style><article><div class="row"><b></b><button id="zoom">放大圖</button><button id="fold" aria-expanded="true">收合</button></div>
+ </style><article><div class="row"><b></b><button id="zoom">放大原理圖</button><button id="fold" aria-expanded="true">收合</button></div>
  <div id="inside"><div class="layout"><section><nav><button data-tab="0">結構原理</button><button data-tab="1">變化趨勢</button></nav><div id="picture"></div></section>
  <section><p id="help"></p><div class="muted" id="hint">點數值可跳到輸入欄</div><div class="params"></div><div class="read"></div><div class="muted" id="caption"></div></section></div></div></article>
  <dialog aria-label="放大工程圖"><div class="row"><button id="minus" aria-label="縮小">−</button><button id="fit">適合寬度</button><button id="plus" aria-label="放大">＋</button><button id="close">關閉</button></div><div class="scroll"></div></dialog>`;
@@ -328,7 +328,76 @@ export function mountGuide(card,key,notes,cellNotes) {
   $('.read').textContent=read?'計算值 · '+read:'';
   $('#caption').textContent=tab?'比例示意，非本案掃描或 CFD 結果。':'原理示意，非等比例或 CFD 結果。'+(summary?.[3]||'');
  }
- function schedule(){clearTimeout(timer);timer=setTimeout(render,90)}
+ // Only the original, visible engineering figures participate. Never move a
+ // framework-owned node or intercept its pointer handlers.
+ const original=()=>[...document.querySelectorAll('svg')].filter(s=>
+  s.viewBox.baseVal.width>=200 && s.getBoundingClientRect().width>85 &&
+  !s.closest('dialog,#et-info,header,[aria-hidden=true]:not(svg)'));
+ const tools=document.createElement('div');
+ tools.className='row';
+ tools.style.marginTop='8px';
+ $('article').append(tools);
+ const jump=document.createElement('button'),open=document.createElement('button');
+ jump.textContent='前往原圖 ↓';open.textContent='放大原圖';
+ tools.append(jump,open);
+ const compact=['spreading-resistance','heatsink-sizing','mosfet-heatsink','heat-exchanger-estimator','cabinet-solar','cabinet-humidity-stop','cabinet-humidity-dehumidify'].includes(key);
+ let initial=true;
+ function syncOriginals(){
+  const figures=original();
+  tools.hidden=!figures.length;
+  if(!figures.length)return;
+  open.textContent=figures.length>1?'放大圖組（'+figures.length+'）':'放大原圖';
+  for(const s of figures)if(!s.matches('.recharts-surface')&&!s.closest('#psych-chart'))s.style.cursor='zoom-in';
+  if(compact&&initial){
+   initial=false;
+   $('#inside').hidden=true;$('#zoom').hidden=true;
+   $('#fold').setAttribute('aria-expanded','false');$('#fold').textContent='展開原理';
+  }
+ }
+ jump.onclick=()=>original()[0]?.scrollIntoView({block:'center'});
+ const counter=document.createElement('div');
+ counter.className='row';counter.style.marginTop='6px';
+ const back=document.createElement('button'),next=document.createElement('button'),desc=document.createElement('span');
+ back.textContent='上一張';next.textContent='下一張';
+ desc.style.cssText='flex:1;min-width:80px;font-size:15px;overflow-wrap:anywhere';
+ counter.append(back,desc,next);counter.hidden=true;
+ sc.before(counter);
+ function enlarge(s){
+  const figures=original(),index=figures.indexOf(s);
+  if(index<0)return;
+  const clone=s.cloneNode(true);
+  // Freeze CSS applied outside the shadow root, including chart themes.
+  const copies=clone.querySelectorAll('*');
+  s.querySelectorAll('*').forEach((node,i)=>{
+   const style=getComputedStyle(node);
+   for(const prop of ['stroke','stroke-width','stroke-dasharray','fill','color','font-size','font-family','font-weight','text-anchor','opacity','visibility','display']){
+    const v=style.getPropertyValue(prop);
+    if(v&&!v.includes('url('))copies[i].style.setProperty(prop,v);
+   }
+  });
+  clone.removeAttribute('height');clone.removeAttribute('width');
+  clone.style.cssText='display:block;max-width:none;height:auto;margin:auto;cursor:grab';
+  let bg=s;
+  while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;
+  clone.style.backgroundColor=bg?getComputedStyle(bg).backgroundColor:'white';
+  sc.replaceChildren(clone);
+  counter.hidden=false;
+  desc.textContent=(index+1)+' / '+figures.length+'　'+(s.getAttribute('aria-label')||s.querySelector('title')?.textContent||'計算圖表');
+  back.hidden=next.hidden=figures.length===1;
+  back.disabled=index===0;next.disabled=index===figures.length-1;
+  back.onclick=()=>enlarge(figures[index-1]);next.onclick=()=>enlarge(figures[index+1]);
+  if(!popup.open)popup.showModal();
+  scale(innerWidth<700?1.6:1);
+ }
+ popup.addEventListener('close',()=>{counter.hidden=true;sc.replaceChildren()});
+ open.onclick=()=>enlarge(original()[0]);
+ document.addEventListener('click',e=>{
+  const s=e.target.closest('svg');
+  if(s&&!s.matches('.recharts-surface')&&!s.closest('#psych-chart,a,button')&&!e.target.closest('a,button'))enlarge(s);
+ });
+
+ function refresh(){render();if(!host.hidden)syncOriginals()}
+ function schedule(){clearTimeout(timer);timer=setTimeout(refresh,90)}
  function scale(k){
   zoom=clip(k,1,4);
   sc.querySelector('svg').style.width=zoom*100+'%';
@@ -364,6 +433,6 @@ export function mountGuide(card,key,notes,cellNotes) {
  window.addEventListener('pageshow',schedule);
  const observer=new MutationObserver(schedule);
  observer.observe(document.body,{childList:true,characterData:true,subtree:true});
- window.addEventListener('load',render,{once:true});
- render();setTimeout(render,500);
+ window.addEventListener('load',refresh,{once:true});
+ refresh();setTimeout(refresh,500);
 }

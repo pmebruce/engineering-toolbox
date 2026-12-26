@@ -35,14 +35,14 @@ function drawChart(){
  const filterLine=state.method==='quadratic'?sample(filterAt,fan[0].q,fan.at(-1).q):filter;
  const systemLine=sample(q=>system(q),minQ,maxQ),dirtyLine=sample(q=>system(q,dirty),minQ,maxQ);
  const all=[...fan,...filterLine,...systemLine,...dirtyLine];const pmax=Math.max(1,...all.map(p=>p.p))*1.12;
- const W=620,H=350,L=70,R=24,T=38,B=60,x=q=>L+q/qmax*(W-L-R),y=p=>H-B-p/pmax*(H-T-B);
- let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="風扇與阻抗比較圖"><rect width="${W}" height="${H}" fill="white"/><g font-family="Arial, sans-serif" font-size="13" fill="#385665"><text x="${L}" y="19">靜壓 / 壓降 (${units[state.displayPressure]})</text>`;
- for(let i=0;i<=5;i++){const q=qmax*i/5,p=pmax*i/5;svg+=`<path d="M${x(q)},${T}V${H-B} M${L},${y(p)}H${W-R}" stroke="#e3ecf1" fill="none"/><text x="${x(q)}" y="${H-B+22}" text-anchor="middle">${fmt(q/FLOW[state.displayFlow],state.displayFlow==='m3/s'?3:1)}</text><text x="${L-10}" y="${y(p)+4}" text-anchor="end">${fmt(p/PRESSURE[state.displayPressure],state.displayPressure==='Pa'?0:2)}</text>`;}
+ const W=620,H=350,L=108,R=52,T=48,B=78,x=q=>L+q/qmax*(W-L-R),y=p=>H-B-p/pmax*(H-T-B);
+ let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="風扇與阻抗比較圖"><rect width="${W}" height="${H}" fill="white"/><g font-family="Arial, sans-serif" style="font-size:25px" fill="#25485e"><text x="${L}" y="30">靜壓 / 壓降 (${units[state.displayPressure]})</text>`;
+ for(let i=0;i<=4;i++){const q=qmax*i/4,p=pmax*i/4;svg+=`<path d="M${x(q)},${T}V${H-B} M${L},${y(p)}H${W-R}" stroke="#e3ecf1" fill="none"/><text x="${x(q)}" y="${H-B+32}" text-anchor="middle">${fmt(q/FLOW[state.displayFlow],state.displayFlow==='m3/s'?3:1)}</text><text x="${L-10}" y="${y(p)+4}" text-anchor="end">${fmt(p/PRESSURE[state.displayPressure],state.displayPressure==='Pa'?0:2)}</text>`;}
  svg+=`<text x="${(L+W-R)/2}" y="${H-10}" text-anchor="middle">體積流量 (${units[state.displayFlow]})</text></g>`;
  svg+=chartLine(filterLine,x,y,'#078879')+chartLine(systemLine,x,y,'#9c5c14','7 4')+chartLine(dirtyLine,x,y,'#a04879','3 5')+chartLine(fan,x,y,'#1767b1');
  for(const p of fan)svg+=`<circle cx="${x(p.q)}" cy="${y(p.p)}" r="3" fill="#1767b1"/>`;
  for(const p of filter)svg+=`<circle cx="${x(p.q)}" cy="${y(p.p)}" r="3" fill="#078879"/>`;
- for(const p of result.roots)svg+=`<circle cx="${x(p.q)}" cy="${y(p.p)}" r="6" fill="#fff" stroke="#173f55" stroke-width="3"><title>${fmt(p.q/FLOW[state.displayFlow],4)} ${units[state.displayFlow]}, ${fmt(p.p/PRESSURE[state.displayPressure],3)} ${units[state.displayPressure]}</title></circle>`;
+ for(const p of result.roots)svg+=`<path d="M${L} ${y(p.p)}H${x(p.q)}V${H-B}" fill="none" stroke="#173f55" stroke-dasharray="5 6" stroke-width="2"/><circle cx="${x(p.q)}" cy="${y(p.p)}" r="6" fill="#fff" stroke="#173f55" stroke-width="3"><title>${fmt(p.q/FLOW[state.displayFlow],4)} ${units[state.displayFlow]}, ${fmt(p.p/PRESSURE[state.displayPressure],3)} ${units[state.displayPressure]}</title></circle>`;
  svg+='</svg>';chartSvg=svg;$('chart').innerHTML=svg;
 }
 function tableRows(kind){

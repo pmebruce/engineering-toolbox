@@ -1,3 +1,4 @@
+import {plot} from '../plot.mjs';
 import {calculate, FAN_PRESETS} from './calc.mjs';
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d) : '—';
@@ -29,19 +30,9 @@ function read() {
 }
 
 function chart(curve, op) {
-  const W = 560, H = 260, l = 52, r = 16, t = 18, b = 42;
-  const xmax = Math.max(...curve.map(p => p.qCfm), 1);
-  const ymax = Math.max(...curve.map(p => Math.max(p.pFan, p.pSys)), op.p, 1) * 1.12;
-  const x = v => l + v / xmax * (W - l - r);
-  const y = v => H - b - v / ymax * (H - t - b);
-  const path = key => curve.map((p, i) => `${i ? 'L' : 'M'}${x(p.qCfm).toFixed(1)},${y(p[key]).toFixed(1)}`).join(' ');
-  const ticks = [0, 0.5, 1].map(f => `<text x="${x(xmax * f)}" y="${H - 16}" text-anchor="middle" fill="#4d6478" font-size="11">${fmt(xmax * f, 0)}</text>`).join('');
-  return `<svg class="chart" role="img" aria-label="風扇 P-Q 曲線與系統阻抗曲線，標示工作點" viewBox="0 0 ${W} ${H}">
-    <text x="${l}" y="12" fill="#4d6478" font-size="11">靜壓 Pa</text>
-    <path d="${path('pFan')}" fill="none" stroke="#087f87" stroke-width="3"/>
-    <path d="${path('pSys')}" fill="none" stroke="#d77934" stroke-width="3"/>
-    <circle cx="${x(op.qCfm)}" cy="${y(op.p)}" r="6" fill="#18314b" stroke="#fff" stroke-width="2"/>
-    ${ticks}<text x="${W / 2}" y="${H - 2}" text-anchor="middle" fill="#4d6478" font-size="11">風量 CFM</text></svg>`;
+  return plot({title:'風扇與系統阻抗交點',xlabel:'風量 CFM',ylabel:'靜壓 Pa',
+    xs:curve.map(p=>p.qCfm),ys:curve.map(p=>p.pFan),second:curve.map(p=>p.pSys),
+    point:{name:'工作點',x:op.qCfm,y:op.p}});
 }
 
 function update() {

@@ -1,3 +1,4 @@
+import {plot} from '../plot.mjs';
 import {calculate, MATERIALS} from './calc.mjs';
 import {renderSchematic} from './schematic.mjs';
 const $ = id => document.getElementById(id);
@@ -29,24 +30,12 @@ function read() {
   };
 }
 
-function chart(scan, tNow) {
-  const W = 560, H = 260, l = 52, r = 16, t = 18, b = 42;
-  const xs = scan.rows.map(p => p.t * 1000);
-  const ys = scan.rows.map(p => p.dTmax);
-  const zs = scan.rows.map(p => p.RsMax * (scan.Q || 1));
-  const xmin = xs[0], xmax = xs.at(-1);
-  const ymax = Math.max(...ys, ...scan.rows.map(p => p.dTavg), 1) * 1.12;
-  const x = v => l + (v - xmin) / (xmax - xmin) * (W - l - r);
-  const y = v => H - b - v / ymax * (H - t - b);
-  const path = arr => arr.map((v, i) => `${i ? 'L' : 'M'}${x(xs[i]).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const spread = scan.rows.map(p => p.dTmax - p.dTavg + p.RsMax * 0);
-  const spreadRise = scan.rows.map((p, i) => p.RsMax * scan.Q);
-  return `<svg class="chart" role="img" aria-label="熱點溫升與擴散溫升對底板厚度" viewBox="0 0 ${W} ${H}">
-    <text x="${l}" y="12" fill="#4d6478" font-size="11">溫升 K</text>
-    <path d="${path(ys)}" fill="none" stroke="#087f87" stroke-width="3"/>
-    <path d="${path(spreadRise)}" fill="none" stroke="#d77934" stroke-width="3"/>
-    <circle cx="${x(tNow * 1000)}" cy="${y(scan.rows.reduce((a, p) => Math.abs(p.t - tNow) < Math.abs(a.t - tNow) ? p : a).dTmax)}" r="6" fill="#18314b" stroke="#fff" stroke-width="2"/>
-    <text x="${W / 2}" y="${H - 2}" text-anchor="middle" fill="#4d6478" font-size="11">底板厚度 mm</text></svg>`;
+function chart(r,p) {
+  const rise=r.Tmax-p.Tref;
+  const rows=[...r.scan.rows.filter(row=>row.t!==p.t),{t:p.t,dTmax:rise,RsMax:r.RsMax}].sort((a,b)=>a.t-b.t);
+  return plot({title:'熱點溫升與擴散溫升對底板厚度',xlabel:'底板厚度 mm',ylabel:'溫升 K',
+    xs:rows.map(row=>row.t*1000),ys:rows.map(row=>row.dTmax),second:rows.map(row=>row.RsMax*p.Q),
+    point:{name:'熱點',x:p.t*1000,y:rise}});
 }
 
 function drawGuide(p, r) {
@@ -61,12 +50,11 @@ function update() {
   try {
     const p = read();
     const r = calculate(p);
-    r.scan.Q = p.Q;
     drawGuide(p, r);
     $('error').textContent = '';
     $('result').hidden = false;
     $('result').innerHTML = `<section class="result"><h2>預估熱點溫度</h2><div class="big">${fmt(r.Tmax, 1)} <span class="unit">°C</span></div><p class="sub">平均熱源 ${fmt(r.Tavg, 1)} °C · 底板平均 ${fmt(r.Tbase, 1)} °C</p><span class="status">面積比 ε = ${fmt(r.eps, 3)}</span><div class="metrics"><div><span>R_spread,max</span><b>${fmt(r.RsMax, 3)} K/W</b></div><div><span>R_spread,avg</span><b>${fmt(r.RsAvg, 3)} K/W</b></div><div><span>R_1D</span><b>${fmt(r.R1d, 3)} K/W</b></div></div></section>`;
-    $('chart').innerHTML = chart(r.scan, p.t);
+    $('chart').innerHTML = chart(r,p);
     $('detail').innerHTML = `<table><thead><tr><th>項目</th><th>數值</th></tr></thead><tbody>
       <tr><td>使用 k</td><td>${fmt(r.k, 0)} W/(m·K)</td></tr>
       <tr><td>底面 h</td><td>${fmt(r.h, 1)} W/m²K</td></tr>

@@ -7,7 +7,13 @@
 <fieldset class="material-options"><legend>材料</legend>
 <label><input id="material-copper" name="material" type="radio" value="copper" checked><span>銅排</span></label>
 <label><input id="material-aluminum" name="material" type="radio" value="aluminum"><span>鋁排</span></label>
-</fieldset><svg class="schematic" viewBox="0 0 480 90" role="img" aria-label="電流沿匯流排長度方向流動"><defs><linearGradient id="cu"><stop stop-color="#c88d5e"/><stop offset="1" stop-color="#a75e38"/></linearGradient></defs><path d="M70 30L350 30L390 12L110 12Z" fill="#dfb186"/><path d="M70 30H350V65H70Z" fill="url(#cu)"/><path d="M350 30L390 12V47L350 65Z" fill="#82462d"/><path d="M10 47H55M420 47H465" stroke="#17383e" stroke-width="3"/><path d="M45 40L55 47L45 54M455 40L465 47L455 54" fill="none" stroke="#17383e" stroke-width="3"/><text x="210" y="52" fill="white" font-size="15">L × W × t</text></svg>
+</fieldset><svg class="schematic" viewBox="0 0 350 130" style="height:auto;max-width:500px;margin:0 auto 14px" role="img" aria-label="匯流排單支截面與分流">
+<rect id="cross" x="18" y="48" width="145" height="34" rx="3" fill="#c67538"/>
+<g fill="#17384c" font-size="16" text-anchor="middle">
+<text id="section-width" x="91" y="24"></text><text id="section-depth" x="91" y="116"></text>
+<text x="254" y="27">單支截面積</text><text id="section-area" x="254" y="53" font-weight="700"/>
+<text x="254" y="87">均分後單支電流</text><text id="section-current" x="254" y="113" font-weight="700"/></g>
+<path d="M18 36H163 M18 31V41 M163 31V41" stroke="#19425c" stroke-width="2"/></svg>
 <div class="fields">
 <label>電流路徑長度<span class="unit">mm</span><input id="length" type="number" min="0.001" step="any" value="500"></label>
 <label>匯流排寬度<span class="unit">mm</span><input id="width" type="number" min="0.001" step="any" value="30"></label>
@@ -176,6 +182,8 @@ function rows(id,data){$(id).replaceChildren(...data.map(([k,v])=>{const d=docum
 let last=null;
 function update(){
  $('status').textContent='';$('fallback').hidden=true;
+ for(const name of ['width','depth','area','current'])$('section-'+name).textContent='—';
+ $('cross').setAttribute('fill',material==='copper'?'#c67538':'#8ca6ba');
  const mode=$('temperature-mode').value;
  const estimate=mode==='steady';
  const cooling=$('cooling').value;
@@ -217,6 +225,12 @@ function update(){
  }
  const v=steady?{...inputs,temp:steady.temperature}:inputs;
  const r=steady?steady.result:calculate(v);
+ $('section-width').textContent='寬 '+v.width+' mm';
+ $('section-depth').textContent='厚 '+v.thickness+' mm';
+ $('section-area').textContent=Number(r.area.toPrecision(5))+' mm²';
+ $('section-current').textContent=Number(r.ib.toPrecision(5))+' A';
+ const height=Math.max(6,Math.min(46,145*v.thickness/v.width));
+ $('cross').setAttribute('height',height);$('cross').setAttribute('y',69-height/2);
  last={v,r,steady,material,orientation,radiation,radiating,natural};document.body.classList.remove('invalid');$('error').textContent='';
  $('total').innerHTML=fmt(r.total)+' <span>W</span>';
  $('bodyloss').textContent=fmt(r.bodytotal)+' W';$('jointloss').textContent=fmt(r.jointtotal)+' W';

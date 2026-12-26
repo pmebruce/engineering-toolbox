@@ -16,9 +16,23 @@ function update(){const o=options(),lp=o.basis==='LpA';for(const id of ['limit-f
  $('results').innerHTML='<div class="results-grid">'+last.map(({r,value:v,error})=>`<article class="result"><h3>${esc(r.name||'未命名方案')}</h3><span class="tag">${isDemo?'示範數據':esc(sources[r.source]||'未指定來源')}</span>${error?`<p class="fail">${esc(error)}</p>`:`<p>合成 ${lp?'LpA':'LwA'}</p><strong>${fmt(v.total)} <small>${lp?'dBA @ '+esc(o.distance)+' m':'dB re 1 pW'}</small></strong><p class="${v.noisePass===null?'':v.noisePass?'pass':'fail'}">${v.margin===null?'聲功率比較 · 不判定聲壓合格':v.margin>=0?'低於上限 '+fmt(v.margin)+' dB':'超過上限 '+fmt(-v.margin)+' dB'}</p><p>總風量 ${v.totalFlow===null?'未提供':fmt(v.totalFlow)+' CFM'}<br><span class="${v.flowPass===null?'':v.flowPass?'pass':'fail'}">${v.flowPass===null?'風量達標狀態未知':v.flowPass?'風量達標':'風量不足'}</span></p>`}</article>`).join('')+'</div>';
  draw();const valid=last.some(x=>x.value);$('csv').disabled=!valid;$('copy').disabled=!valid;
 }
-function draw(){const items=last.filter(x=>x.value);if(!items.length){$('noise-chart').innerHTML='';return;}const o=options(),max=Math.max(40,...items.map(x=>x.value.total),o.basis==='LpA'?Number(o.limit):0)*1.1,W=620,H=50+items.length*64;let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="合成噪音比較圖"><rect width="620" height="${H}" fill="white"/>`;
- items.forEach(({r,value:v},i)=>{let y=20+i*64,w=Math.max(0,v.total)/max*370;svg+=`<text x="10" y="${y+17}" font-size="13" fill="#173444">${esc((r.name||'方案').slice(0,13))}</text><rect x="180" y="${y}" width="${w}" height="26" rx="5" fill="${v.noisePass===false?'#b77759':'#28899b'}"/><text x="${190+w}" y="${y+18}" font-size="14" fill="#173444">${fmt(v.total)}</text>`;});
- if(o.basis==='LpA'&&Number.isFinite(Number(o.limit))){let x=180+Number(o.limit)/max*370;svg+=`<path d="M${x},10V${H-35}" stroke="#b6543f" stroke-dasharray="5 4"/><text x="${x}" y="${H-12}" font-size="12" text-anchor="middle" fill="#8c402b">上限 ${esc(o.limit)} dBA</text>`;}else svg+=`<text x="180" y="${H-12}" font-size="12" fill="#506b79">合成 LwA · dB re 1 pW</text>`;
+function draw(){
+ const items=last.filter(x=>x.value);
+ if(!items.length){$('noise-chart').innerHTML='';return;}
+ const o=options(),limit=o.basis==='LpA'&&String(o.limit).trim()!==''&&Number.isFinite(+o.limit)?+o.limit:null;
+ const low=Math.min(0,...items.map(x=>x.value.total),limit??0);
+ const high=Math.max(40,...items.map(x=>x.value.total),limit??0);
+ const x=v=>14+328*(v-low)/(high-low),H=50+items.length*70;
+ let svg=`<svg viewBox="0 0 360 ${H}" role="img" aria-label="合成噪音比較圖"><rect width="360" height="${H}" fill="white"/>`;
+ items.forEach(({r,value:v},i)=>{
+  const y=12+i*70,over=limit!==null&&v.total>limit;
+  svg+=`<text x="14" y="${y+16}" font-size="16" fill="#173444">${esc((r.name||'方案').slice(0,12))}</text>
+  <text x="343" y="${y+16}" font-size="17" text-anchor="end" fill="${over?'#a33717':'#173444'}">${over?'超限 ':''}${fmt(v.total)}</text>
+  <rect x="14" y="${y+26}" width="328" height="18" rx="4" fill="#edf3f7"/>
+  <rect x="14" y="${y+26}" width="${x(v.total)-14}" height="18" rx="4" fill="${over?'#c46337':'#127b89'}"/>`;
+  if(limit!==null)svg+=`<path d="M${x(limit)} ${y+21}v28" stroke="#452943" stroke-width="3" stroke-dasharray="5 2"/>`;
+ });
+ svg+=`<text x="180" y="${H-13}" text-anchor="middle" font-size="16" fill="#304659">${limit!==null?'虛線為上限 '+limit+' dBA':o.basis==='LpA'?'合成聲壓級 dBA':'合成 LwA · dB re 1 pW'}</text>`;
  $('noise-chart').innerHTML=svg+'</svg>';
 }
 function table(){const o=options();return [['方案','聲學類型','資料來源','數量','RPM紀錄','合成噪音_dB','評估距離_m','總風量_CFM','風量達標','聲壓上限_dBA','上限餘裕_dB','計算狀態'],...last.map(({r,value:v,error})=>[r.name,o.basis,isDemo?'示範資料':sources[r.source],r.count,r.rpm,v?v.total.toFixed(4):'',o.basis==='LpA'?o.distance:'',v?.totalFlow??'',v?.flowPass===null?'未知':v?.flowPass?'是':'否',o.basis==='LpA'?o.limit:'',v?.margin??'',error||'完成'])];}
@@ -46,14 +60,14 @@ function updateExtras(){
   $('prop-result').innerHTML=`在 ${esc(r2)} m 的估算聲壓<strong>${fmt(value)} <small>dBA</small></strong>相較 ${esc(r1)} m：${delta>0?'增加':'降低'} ${fmt(Math.abs(delta))} dB`;
   const distances=[...new Set([.5,1,2,3,5,10,Number(r1),Number(r2)])].sort((a,b)=>a-b),data=distances.map(r=>({r,l:distanceLevel(level,r1,r)}));
   $('prop-table').innerHTML=data.map(({r,l})=>`<tr><td>${fmt(r,4)}</td><td>${fmt(l)}</td><td>${l-Number(level)>0?'+':''}${fmt(l-Number(level))}</td></tr>`).join('');
-  const W=500,H=220,L=48,R=24,T=20,B=40,lo=Math.min(...data.map(p=>p.l))-3,hi=Math.max(...data.map(p=>p.l))+3,minR=Math.log10(distances[0]),maxR=Math.log10(distances.at(-1));
+  const W=360,H=257,L=63,R=29,T=29,B=49,lo=Math.min(...data.map(p=>p.l))-3,hi=Math.max(...data.map(p=>p.l))+3,minR=Math.log10(distances[0]),maxR=Math.log10(distances.at(-1));
   const x=r=>L+(Math.log10(r)-minR)/(maxR-minR)*(W-L-R),y=l=>H-B-(l-lo)/(hi-lo)*(H-T-B);
   let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="聲壓隨距離變化圖"><rect width="${W}" height="${H}" fill="white"/>`;
-  for(let i=0;i<=3;i++){const l=lo+(hi-lo)*i/3;svg+=`<path d="M${L},${y(l)}H${W-R}" stroke="#dce7ec"/><text x="${L-8}" y="${y(l)+4}" text-anchor="end" font-size="11" fill="#506b79">${fmt(l,1)}</text>`;}
+  for(let i=0;i<=3;i++){const l=lo+(hi-lo)*i/3;svg+=`<path d="M${L},${y(l)}H${W-R}" stroke="#dce7ec"/><text x="${L-8}" y="${y(l)+4}" text-anchor="end" font-size="16" fill="#506b79">${fmt(l,1)}</text>`;}
   const samples=Array.from({length:61},(_,i)=>{const r=10**(minR+(maxR-minR)*i/60);return {r,l:distanceLevel(level,r1,r)};});svg+=`<path d="${samples.map((p,i)=>(i?'L':'M')+x(p.r)+','+y(p.l)).join(' ')}" fill="none" stroke="#28899b" stroke-width="3"/>`;
   for(const {r,l} of data)svg+=`<circle cx="${x(r)}" cy="${y(l)}" r="3" fill="${r===Number(r2)?'#b77759':'#28899b'}"><title>${r} m: ${l.toFixed(2)} dBA</title></circle>`;
-  for(const r of [.5,1,2,5,10])if(r>=distances[0]&&r<=distances.at(-1))svg+=`<text x="${x(r)}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="#506b79">${r}</text>`;
-  svg+=`<text x="${L}" y="14" font-size="11" fill="#506b79">LpA (dBA)</text><text x="${W/2}" y="${H-5}" font-size="11" text-anchor="middle" fill="#506b79">距離 m · 對數刻度</text></svg>`;$('prop-chart').innerHTML=svg;
+  for(const r of [.5,1,2,5,10])if(r>=distances[0]&&r<=distances.at(-1))svg+=`<text x="${x(r)}" y="${H-B+20}" font-size="16" text-anchor="middle" fill="#506b79">${r}</text>`;
+  svg+=`<text x="${L}" y="19" font-size="16" fill="#506b79">LpA (dBA)</text><text x="${W/2}" y="${H-5}" font-size="16" text-anchor="middle" fill="#506b79">距離 m · 對數刻度</text></svg>`;$('prop-chart').innerHTML=svg;
   propText='自由場遠場聲壓距離估算\n原量測: '+level+' dBA @ '+r1+' m\n距離_m\t聲壓_dBA\t差異_dB\n'+data.map(p=>[p.r,p.l.toFixed(4),(p.l-Number(level)).toFixed(4)].join('\t')).join('\n');$('prop-copy').disabled=false;
  }catch(e){propText='';$('prop-result').innerHTML=`<span class="fail">${esc(e.message)}</span>`;$('prop-chart').innerHTML='';$('prop-table').innerHTML='';$('prop-copy').disabled=true;}
 }
@@ -113,9 +127,9 @@ try{const saved=JSON.parse(localStorage.getItem('fan-noise-thermal-v1'));if(save
 
 
 function drawFlowRelation(relation,scenario){
- const ps=relation.points,W=500,H=170,L=55,R=20,T=15,B=36,minN=ps[0].n,maxN=ps.at(-1).n,maxQ=Math.max(...ps.map(p=>p.q))*1.12;
+ const ps=relation.points,W=360,H=210,L=56,R=21,T=29,B=41,minN=ps[0].n,maxN=ps.at(-1).n,maxQ=Math.max(...ps.map(p=>p.q))*1.12;
  const x=n=>L+(n-minN)/(maxN-minN)*(W-L-R),y=q=>H-B-q/maxQ*(H-T-B);
- $('speed-flowChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="實際轉速風量資料曲線"><path d="M${L},${T}V${H-B}H${W-R}" fill="none" stroke="#8ea8b7"/><path d="${ps.map((p,i)=>(i?'L':'M')+x(p.n)+','+y(p.q)).join(' ')}" fill="none" stroke="#287da0" stroke-width="3"/>${ps.map(p=>`<circle cx="${x(p.n)}" cy="${y(p.q)}" r="4" fill="#287da0"><title>${p.n} RPM：${p.q}</title></circle>`).join('')}<text x="${L}" y="${H-12}" font-size="12" fill="#355767">${minN} RPM</text><text x="${W-R}" y="${H-12}" text-anchor="end" font-size="12" fill="#355767">${maxN} RPM</text><text x="${L}" y="12" font-size="12" fill="#355767">單顆風量 ${esc($('speed-flowUnit').value)}</text></svg>`;
+ $('speed-flowChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="實際轉速風量資料曲線"><path d="M${L},${T}V${H-B}H${W-R}" fill="none" stroke="#8ea8b7"/><path d="${ps.map((p,i)=>(i?'L':'M')+x(p.n)+','+y(p.q)).join(' ')}" fill="none" stroke="#287da0" stroke-width="3"/>${ps.map(p=>`<circle cx="${x(p.n)}" cy="${y(p.q)}" r="4" fill="#287da0"><title>${p.n} RPM：${p.q}</title></circle>`).join('')}<text x="${L}" y="${H-12}" font-size="16" fill="#355767">${minN} RPM</text><text x="${W-R}" y="${H-12}" text-anchor="end" font-size="16" fill="#355767">${maxN} RPM</text><text x="${L}" y="19" font-size="16" fill="#355767">單顆風量 ${esc($('speed-flowUnit').value)}</text></svg>`;
 }
 
 

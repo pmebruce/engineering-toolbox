@@ -1,3 +1,4 @@
+import {plot} from '../plot.mjs';
 import {viaArray, traceRise, ipc2152Rise, traceSection} from './calc.mjs';
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 2) => Number.isFinite(n) ? n.toFixed(d) : '—';
@@ -35,19 +36,12 @@ function read() {
 }
 
 function chart(trace) {
-  const W = 560, H = 260, l = 52, r = 16, t = 18, b = 42;
-  const widths = Array.from({length: 36}, (_, i) => 0.2 + i * 0.08);
-  const rises = widths.map(w => ipc2152Rise(trace.current, traceSection(w / 1000, trace.oz).areaMil2, trace.internal, trace.oz));
-  const xmax = widths.at(-1), ymax = Math.max(...rises, trace.targetDT, 1) * 1.12;
-  const x = v => l + (v - widths[0]) / (xmax - widths[0]) * (W - l - r);
-  const y = v => H - b - Math.min(v, ymax) / ymax * (H - t - b);
-  const d = rises.map((v, i) => `${i ? 'L' : 'M'}${x(widths[i]).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  return `<svg class="chart" role="img" aria-label="走線溫升對線寬，並標示目標溫升" viewBox="0 0 ${W} ${H}">
-    <text x="${l}" y="12" fill="#4d6478" font-size="11">溫升 K</text>
-    <path d="${d}" fill="none" stroke="#087f87" stroke-width="3"/>
-    <line x1="${l}" x2="${W - r}" y1="${y(trace.targetDT)}" y2="${y(trace.targetDT)}" stroke="#d77934" stroke-dasharray="5 5"/>
-    <circle cx="${x(trace.width * 1000)}" cy="${y(trace.dT2152)}" r="6" fill="#18314b" stroke="#fff" stroke-width="2"/>
-    <text x="${W / 2}" y="${H - 2}" text-anchor="middle" fill="#4d6478" font-size="11">線寬 mm</text></svg>`;
+  const w=trace.width*1000;
+  const lo=Math.min(.2,w*.6),hi=Math.max(3,w*1.2);
+  const xs=[...new Set([...Array.from({length:81},(_,i)=>lo*(hi/lo)**(i/80)),w])].sort((a,b)=>a-b);
+  const ys=xs.map(mm=>ipc2152Rise(trace.current,traceSection(mm/1000,trace.oz).areaMil2,trace.internal,trace.oz));
+  return plot({title:'走線溫升對線寬',xlabel:'線寬 mm',ylabel:'溫升 K',xs,ys,
+    ref:trace.targetDT,refName:'目標溫升',point:{x:w,y:trace.dT2152}});
 }
 
 function update() {
