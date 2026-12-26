@@ -78,7 +78,7 @@ FIGURES = {
     'cabinet-humidity-stop': ('main svg[role="img"]',1),
     'cabinet-humidity-dehumidify': ('main svg[role="img"]',1),
     'forced-heatsink': ('#chart svg',1),
-    'spreading-resistance': ('#chart svg',1),
+    'spreading-resistance': ('#schematic-plan,#schematic-section,#chart svg',3),
     'pcb-via-ipc': ('#chart svg',1),
     'heat-pipe': ('#chart svg',1)
 }
