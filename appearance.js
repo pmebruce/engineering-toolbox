@@ -1052,7 +1052,7 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
    const el=id.startsWith('[')?document.querySelector(id):document.getElementById(id);
    if(!el||el.disabled||el.readOnly)return false;
    if(el.getAttribute('role')==='radio'||el.type==='radio'){
-    el.click();return el.checked||el.getAttribute('aria-checked')==='true';
+    el.click();return new Promise(resolve=>requestAnimationFrame(()=>resolve(el.checked||el.getAttribute('aria-checked')==='true')));
    }
    if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(value)))return false;
    if(el.type==='number'&&(!Number.isFinite(value)||(el.min!==''&&value<+el.min)||(el.max!==''&&value>+el.max)))return false;
@@ -1076,9 +1076,9 @@ html[data-et] body:has(#effectivenessGauge) .workspace .form-error{background:#f
    if(tool==='battery-lab'&&!document.querySelector('label[for=field-T]')?.textContent.includes('電芯溫度'))return false;
    return put(id,value);
   }
-  $('button').onclick=()=>{
+  $('button').onclick=async()=>{
    const chosen=options.filter(o=>o.box.checked),failed=[];
-   for(const {k,id} of chosen)if(!apply(k,id))failed.push(defs[k][0]);
+   for(const {k,id} of chosen)if(!await apply(k,id))failed.push(defs[k][0]);
    $('output').textContent='已帶入 '+(chosen.length-failed.length)+' 項'+(failed.length?'。未帶入 '+failed.join('、')+'，請檢查模式、單位或允許範圍。':'');
   };
  }
