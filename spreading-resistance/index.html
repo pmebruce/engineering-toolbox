@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<script defer src="/engineering-toolbox/appearance.js?v=7"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18314b">
+<meta name="description" content="以 Lee／Muzychka 傅立葉級數估算小熱源在較大底板上的三維擴散熱阻與熱點溫度。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="擴散熱阻">
+<title>3D 擴散熱阻計算器｜工程工具箱</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js?v=1.0.0"></script>
+<style id="tool-hero-layout-v1">
+.tool-hero{max-width:1220px;margin:0 auto;padding:24px 26px 28px;color:var(--ink,#18314b);background:transparent}
+.tool-hero-nav{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}
+.tool-home-link{color:var(--accent,#5654b7);font-size:18px!important;font-weight:650;line-height:1.4;text-decoration:none;white-space:nowrap}
+.tool-install{min-height:48px!important;padding:10px 17px!important;border:1px solid #bdccd4!important;border-radius:13px!important;background:#fff!important;color:#18314b!important;font-size:17px!important;font-weight:700!important}
+.tool-hero-main{display:flex;align-items:center;gap:18px;min-width:0}
+.tool-hero-logo{width:68px;height:68px;flex:0 0 68px;border-radius:19px;object-fit:contain}
+.tool-kicker{margin:0 0 6px;color:var(--accent,#087f87);font-size:14px!important;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+header.tool-hero h1{margin:0!important;font-size:32px!important;font-weight:780!important;line-height:1.22!important}
+.tool-hero-description{max-width:850px;margin:17px 0 0;color:var(--muted,#4d6478);font-size:18px!important;line-height:1.65!important}
+@media(max-width:800px){.tool-hero{padding:20px 16px 24px}.tool-hero-nav{margin-bottom:25px}header.tool-hero h1{font-size:28px!important}.tool-hero-description{font-size:16px!important}}
+</style>
+</head>
+<body>
+<header class="tool-hero">
+  <div class="tool-hero-nav"><a class="tool-home-link" href="../">← 工程工具箱</a><button class="tool-install" id="install" type="button">加入主畫面</button></div>
+  <div class="tool-hero-main"><img class="tool-hero-logo" src="./icon-192.png" alt=""><div class="tool-hero-copy"><div class="tool-kicker">SPREADING / LEE–MUZYCHKA</div><h1>3D 擴散熱阻計算器</h1></div></div>
+  <p class="tool-hero-description">小熱源放在較大底板、散熱片或冷板上時，估算擴散熱阻與熱點溫度。</p>
+</header>
+<div class="layout">
+<form id="form" novalidate>
+<section class="panel"><h2><span class="section-num">01</span>熱源與底板</h2>
+<div class="fields">
+<label class="field full"><span>熱源形狀</span><select id="shape"><option value="rect">矩形 a × b</option><option value="circle">圓形半徑</option></select></label>
+<label class="field"><span>熱源長 a <em class="unit">mm</em></span><input id="a" type="number" value="12" min="0.5" max="400" step="any"></label>
+<label class="field"><span>熱源寬 b <em class="unit">mm</em></span><input id="b" type="number" value="12" min="0.5" max="400" step="any"></label>
+<label class="field"><span>圓形半徑 <em class="unit">mm</em></span><input id="radius" type="number" value="6" min="0.3" max="200" step="any"></label>
+<label class="field"><span>底板長 c <em class="unit">mm</em></span><input id="c" type="number" value="60" min="1" max="800" step="any"></label>
+<label class="field"><span>底板寬 d <em class="unit">mm</em></span><input id="d" type="number" value="60" min="1" max="800" step="any"></label>
+<label class="field"><span>底板厚 t <em class="unit">mm</em></span><input id="t" type="number" value="5" min="0.2" max="80" step="any"></label>
+</div>
+<small>熱源置中。圓形熱源以等面積正方形近似後，再用矩形板級數求解。</small>
+</section>
+<section class="panel"><h2><span class="section-num">02</span>材料、熱負載與底面冷卻</h2>
+<div class="fields">
+<label class="field full"><span>材料</span><select id="material"><option value="al6061">Al 6061 · 167</option><option value="al6063">Al 6063 · 201</option><option value="copper">銅 · 391</option><option value="graphite">石墨面內參考 · 400</option><option value="vapor">均熱板等效 k · 5000</option><option value="custom">自訂 k</option></select></label>
+<label class="field"><span>導熱係數 k <em class="unit">W/(m·K)</em></span><input id="k" type="number" value="167" min="1" max="20000" step="any"></label>
+<label class="field"><span>熱負載 Q <em class="unit">W</em></span><input id="Q" type="number" value="25" min="0" max="5000" step="any"></label>
+<label class="field full"><span>底面邊界</span><select id="hMode"><option value="h">有效對流係數 h</option><option value="rsink">散熱器熱阻 R_sink</option></select></label>
+<label class="field"><span>底面 h <em class="unit">W/(m²·K)</em></span><input id="h" type="number" value="600" min="1" max="200000" step="any"></label>
+<label class="field"><span>R_sink <em class="unit">K/W</em></span><input id="Rsink" type="number" value="0.4" min="0.001" max="100" step="any"></label>
+<label class="field"><span>參考溫度 <em class="unit">°C</em></span><input id="Tref" type="number" value="35" min="-40" max="150" step="any"></label>
+</div>
+<small>R_sink 會換成 h = 1 / (R_sink × 底板面積)。石墨與均熱板的等效 k 只供一維／擴散初估，不能取代內部蒸汽腔模型。</small>
+<div class="actions"><button class="primary" type="submit">更新計算</button><button type="button" id="reset">恢復示範</button></div>
+</section>
+</form>
+<div>
+<div id="error" class="error" role="alert"></div>
+<output id="result" aria-live="polite"></output>
+<section class="panel"><h2>溫升對底板厚度</h2><div id="chart"></div><p class="legend"><i style="background:#087f87"></i>熱點溫升　<i style="background:#d77934"></i>擴散溫升 Q·R_spread,max　<i style="background:#18314b"></i>目前厚度</p></section>
+<section class="panel"><h2>熱阻分解</h2><div id="detail" class="table-wrap"></div><div id="warnings"></div></section>
+</div>
+<section class="panel details">
+<details open><summary>模型假設與適用範圍</summary>
+<p>採用矩形板、絕熱側邊、頂面局部等熱通量熱源、底面均勻 h 的分離變數級數。這與 Lee、Yovanovich、Muzychka 的擴散熱阻模型同一族。熱源置中；偏心熱源、多熱源與接觸熱阻未計入。</p>
+<p>建議熱源邊長比底板小、厚度約 0.5–20 mm。均熱板等效 k 只是把蒸汽腔先看成高導熱平板，乾涸或毛細極限需另用熱管檢核器。</p>
+</details>
+<details><summary>公式</summary>
+<div class="formula">R_1D = t / (k c d)<br>
+R_spread = R_source − R_1D（由傅立葉模態疊加）<br>
+T_max = T_ref + Q (R_1D + R_spread,max + 1/(h c d))<br>
+T_avg = T_ref + Q (R_1D + R_spread,avg + 1/(h c d))</div>
+</details>
+</section>
+</div>
+<footer><span>計算在此裝置執行 · 不上傳輸入資料</span><span>v1.0.0</span></footer>
+<dialog id="install-help"><h2>加入手機主畫面</h2><p>iPhone：用 Safari 開啟，點「分享」→「加入主畫面」。</p><p>Android：用 Chrome 開啟，點選單中的「安裝應用程式」。</p><button id="close-help" type="button">知道了</button></dialog>
+</body>
+</html>

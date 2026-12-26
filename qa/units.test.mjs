@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const js=readFileSync(new URL('../appearance.js',import.meta.url),'utf8');
 const {convert,groups,fieldMap}=vm.runInNewContext(js.slice(js.indexOf('const groups={'),js.indexOf('// End unit definitions'))+';({convert,groups,fieldMap})');
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b)));
-assert.equal(Object.keys(fieldMap).length,23);
+assert.equal(Object.keys(fieldMap).length,27);
 for(const spec of Object.values(fieldMap))for(const field of spec.split(' ')){
   const [id,label,g,u]=field.split(':');assert.ok(id&&label&&groups[g]&&(!u||groups[g][1][u]));
 }

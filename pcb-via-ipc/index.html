@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<script defer src="/engineering-toolbox/appearance.js?v=7"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18314b">
+<meta name="description" content="估算 PCB 熱通孔陣列熱阻，以及 IPC-2152 走線溫升與最小線寬。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PCB 通孔與走線">
+<title>PCB 熱通孔陣列與走線溫升｜工程工具箱</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js?v=1.0.0"></script>
+<style id="tool-hero-layout-v1">
+.tool-hero{max-width:1220px;margin:0 auto;padding:24px 26px 28px;color:var(--ink,#18314b);background:transparent}
+.tool-hero-nav{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}
+.tool-home-link{color:var(--accent,#5654b7);font-size:18px!important;font-weight:650;line-height:1.4;text-decoration:none;white-space:nowrap}
+.tool-install{min-height:48px!important;padding:10px 17px!important;border:1px solid #bdccd4!important;border-radius:13px!important;background:#fff!important;color:#18314b!important;font-size:17px!important;font-weight:700!important}
+.tool-hero-main{display:flex;align-items:center;gap:18px;min-width:0}
+.tool-hero-logo{width:68px;height:68px;flex:0 0 68px;border-radius:19px;object-fit:contain}
+.tool-kicker{margin:0 0 6px;color:var(--accent,#087f87);font-size:14px!important;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+header.tool-hero h1{margin:0!important;font-size:32px!important;font-weight:780!important;line-height:1.22!important}
+.tool-hero-description{max-width:850px;margin:17px 0 0;color:var(--muted,#4d6478);font-size:18px!important;line-height:1.65!important}
+@media(max-width:800px){.tool-hero{padding:20px 16px 24px}.tool-hero-nav{margin-bottom:25px}header.tool-hero h1{font-size:28px!important}.tool-hero-description{font-size:16px!important}}
+</style>
+</head>
+<body>
+<header class="tool-hero">
+  <div class="tool-hero-nav"><a class="tool-home-link" href="../">← 工程工具箱</a><button class="tool-install" id="install" type="button">加入主畫面</button></div>
+  <div class="tool-hero-main"><img class="tool-hero-logo" src="./icon-192.png" alt=""><div class="tool-hero-copy"><div class="tool-kicker">PCB / VIA &amp; IPC-2152</div><h1>PCB 熱通孔陣列與走線溫升</h1></div></div>
+  <p class="tool-hero-description">先估熱通孔陣列的穿板熱阻，再檢查載流走線溫升與最小線寬。等效導熱係數請用 PCB 導熱係數計算。</p>
+</header>
+<div class="layout">
+<form id="form" novalidate>
+<section class="panel"><h2><span class="section-num">A</span>熱通孔陣列</h2>
+<div class="fields">
+<label class="field"><span>板厚 <em class="unit">mm</em></span><input id="thickness" type="number" value="1.6" min="0.2" max="6" step="any"></label>
+<label class="field"><span>鑽孔直徑 <em class="unit">mm</em></span><input id="drill" type="number" value="0.30" min="0.15" max="1.5" step="any"></label>
+<label class="field"><span>孔壁銅厚 <em class="unit">µm</em></span><input id="plate" type="number" value="25" min="10" max="80" step="any"></label>
+<label class="field"><span>填孔</span><select id="fill"><option value="air">未填／空氣</option><option value="solder">焊錫</option><option value="epoxy">樹脂</option><option value="copper">實心銅填</option></select></label>
+<label class="field"><span>通孔數量 N</span><input id="N" type="number" value="16" min="1" max="400" step="1"></label>
+<label class="field"><span>熱負載 Q <em class="unit">W</em></span><input id="Qvia" type="number" value="3" min="0" max="200" step="any"></label>
+<label class="field"><span>孔距 <em class="unit">mm</em></span><input id="pitch" type="number" value="1.0" min="0.3" max="5" step="any"></label>
+<label class="field"><span>焊盤面積 <em class="unit">mm²</em></span><input id="pad" type="number" value="64" min="1" max="2500" step="any"></label>
+<label class="field full"><span><input id="viaInPad" type="checkbox" checked> 通孔做在焊盤內（via-in-pad）</span></label>
+</div>
+<small>單孔熱阻以孔壁銅環與孔芯並聯計算。陣列先假設理想並聯，未計孔間擴散與銅箔頸縮。</small>
+</section>
+<section class="panel"><h2><span class="section-num">B</span>IPC-2152 走線溫升</h2>
+<div class="fields">
+<label class="field"><span>電流 <em class="unit">A</em></span><input id="current" type="number" value="2" min="0" max="100" step="any"></label>
+<label class="field"><span>銅厚</span><select id="oz"><option value="0.5">0.5 oz</option><option value="1" selected>1 oz</option><option value="2">2 oz</option><option value="3">3 oz</option></select></label>
+<label class="field"><span>線寬 <em class="unit">mm</em></span><input id="width" type="number" value="1.0" min="0.05" max="50" step="any"></label>
+<label class="field"><span>線長 <em class="unit">mm</em></span><input id="length" type="number" value="100" min="1" max="5000" step="any"></label>
+<label class="field"><span>銅層位置</span><select id="layer"><option value="ext">外層</option><option value="int">內層</option></select></label>
+<label class="field"><span>環境溫度 <em class="unit">°C</em></span><input id="Tamb" type="number" value="25" min="-20" max="85" step="any"></label>
+<label class="field"><span>目標溫升 <em class="unit">K</em></span><input id="targetDT" type="number" value="10" min="1" max="80" step="any"></label>
+</div>
+<small>IPC-2152 正式依據是標準圖表。本頁以 IPC-2221 閉式解為保守基準，再乘上靜止空氣的典型修正係數，方便初估；量產仍應回查 IPC-2152 圖表或實測。</small>
+<div class="actions"><button class="primary" type="submit">更新計算</button><button type="button" id="reset">恢復示範</button></div>
+</section>
+</form>
+<div>
+<div id="error" class="error" role="alert"></div>
+<output id="result" aria-live="polite"></output>
+<section class="panel"><h2>走線溫升對線寬</h2><div id="chart"></div><p class="legend"><i style="background:#087f87"></i>IPC-2152 估算溫升　<i style="background:#d77934"></i>目標溫升　<i style="background:#18314b"></i>目前線寬</p></section>
+<section class="panel"><h2>明細與提醒</h2><div id="detail" class="table-wrap"></div><div id="warnings"></div></section>
+</div>
+<section class="panel details">
+<details open><summary>模型假設與適用範圍</summary>
+<p>通孔模型假設孔壁均勻鍍銅、兩端近似等溫。未填孔 via-in-pad 可能把焊錫吸進孔內。孔距太近時，並聯熱阻會高估散熱能力。</p>
+<p>走線電阻用 20 °C 銅電阻率與溫度係數修正。IPC-2221：I = k ΔT^0.44 A^0.725，A 以 mil² 計，外層 k = 0.048、內層 k = 0.024。IPC-2152 估算再把允許電流分別乘上約 1.55（外層）與 1.35（內層），並依銅厚微調。這不是標準圖表的逐點讀值。</p>
+</details>
+<details><summary>公式</summary>
+<div class="formula">R_via = t / (k_Cu A_Cu + k_fill A_fill)，R_array = R_via / N，ΔT = Q R_array<br>
+R_trace = ρ(T) L / (w t_Cu)，P = I² R<br>
+IPC-2221 反解 ΔT，再以 IPC-2152 修正係數換算；最小線寬以目標 ΔT 反求。</div>
+</details>
+</section>
+</div>
+<footer><span>計算在此裝置執行 · 不上傳輸入資料</span><span>v1.0.0</span></footer>
+<dialog id="install-help"><h2>加入手機主畫面</h2><p>iPhone：用 Safari 開啟，點「分享」→「加入主畫面」。</p><p>Android：用 Chrome 開啟，點選單中的「安裝應用程式」。</p><button id="close-help" type="button">知道了</button></dialog>
+</body>
+</html>

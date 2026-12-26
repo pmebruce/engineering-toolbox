@@ -30,7 +30,11 @@ CASES = {
  'humidity-lab': ('.metric-value>span',60),
  'pipe-condensation': ('.tile b',25.1),
  'cabinet-humidity-stop': ('.highlight strong',-1.32),
- 'cabinet-humidity-dehumidify': ('.highlight strong',40.22)
+ 'cabinet-humidity-dehumidify': ('.highlight strong',40.22),
+ 'forced-heatsink': ('.result .big',75.0),
+ 'spreading-resistance': ('.result .big',50.7),
+ 'pcb-via-ipc': ('.result .big',35.5),
+ 'heat-pipe': ('.result .big',20.7)
 }
 TABS = {
  'glycol-flow':['矩形流道','系統分析','CoolProp 物性'],
@@ -72,7 +76,11 @@ FIGURES = {
     'humidity-lab條件 B': ('#psych-chart svg',1),
     'pipe-condensation': ('main svg[role="img"]',1),
     'cabinet-humidity-stop': ('main svg[role="img"]',1),
-    'cabinet-humidity-dehumidify': ('main svg[role="img"]',1)
+    'cabinet-humidity-dehumidify': ('main svg[role="img"]',1),
+    'forced-heatsink': ('#chart svg',1),
+    'spreading-resistance': ('#chart svg',1),
+    'pcb-via-ipc': ('#chart svg',1),
+    'heat-pipe': ('#chart svg',1)
 }
 
 def verify_graphics(page,tag):
