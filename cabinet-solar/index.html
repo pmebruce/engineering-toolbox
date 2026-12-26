@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><script defer src="/engineering-toolbox/appearance.js?v=6"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>機櫃日照熱負載</title>
+<html lang="zh-Hant"><head><meta charset="utf-8"><script defer src="/engineering-toolbox/appearance.js?v=7"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>機櫃日照熱負載</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf3f6;color:#173347;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:16px 14px 48px}a{color:#00627a}header,section{background:white;border:1px solid #ccdce5;border-radius:16px;padding:clamp(14px,3vw,24px);margin:12px 0}header{background:#12344b;color:white}header p{color:#d7e9f1}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(25px,5vw,36px)}h2{font-size:21px}h3{font-size:17px}.note,small{color:#426074}fieldset{min-width:0;margin:0;padding:12px;border:1px solid #cbdce5;border-radius:10px}legend{font-weight:700}label{display:block;min-width:0;font-size:14px}input,button,select{font:inherit;font-size:16px;min-height:44px;border:1px solid #8da8b9;border-radius:8px;padding:6px 9px;color:#173347;background:white}input,select{width:100%;min-width:0}.insulation-settings{margin:12px 0}button{cursor:pointer}button.primary{background:#006568;color:white;border-color:#006568}.grid,.faces,.metrics{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}.faces{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}.metric{background:#e7f4f4;border-radius:10px;padding:10px}.metric b{display:block;font-size:20px;overflow-wrap:anywhere}.scroll{overflow-x:auto;max-width:100%}table{width:100%;min-width:590px;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px;text-align:right;border-bottom:1px solid #dbe6ec;white-space:nowrap}thead th{background:#e3edf3}th:first-child{text-align:left}.net{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:520px;margin:12px auto}.net div{border-radius:6px;text-align:center;padding:8px 2px;font-size:13px;font-weight:700}.net b{display:block}.error{color:#a12320}summary{cursor:pointer;font-weight:700}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 [hidden]{display:none!important}
@@ -81,6 +81,14 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 <div class="scroll" tabindex="0" role="region" aria-label="逐面結果，可橫向滑動"><table><thead><tr><th scope="col">面</th><th scope="col">面積 m²</th><th scope="col">外表面 °C</th><th scope="col">內表面 °C</th><th scope="col">吸收日照 W</th><th scope="col">淨入熱 W</th><th scope="col">日照增量 W</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="actions"><button type="button" id="csv" class="primary">匯出逐面結果 CSV</button></div>
 <p class="note">淨入熱為正表示熱進入櫃內，負值表示散熱。日照增量是與同條件、日照全為 0 的差值。吸收日照有一部分會經外側對流與輻射散回環境。</p></div>
+</section>
+<section><h2>4. 高海拔空氣密度降額</h2>
+<p class="note">日照與外殼熱平衡仍用上方結果。本區只估算 0–4000 m 的空氣密度比，以及強制對流、風扇靜壓與自然對流的常用降額係數。預設海拔 0 m 不改變第 3 區均溫。</p>
+<div class="grid">
+<label>海拔（m）<input id="altitude" type="number" value="0" min="0" max="4000" step="any"></label>
+</div>
+<div id="altitude-metrics" class="metrics" aria-live="polite"></div>
+<p class="note">氣壓採 NASA 對流層近似。密度比 σ = ρ/ρ₀。同轉速風扇靜壓與質量流量約隨 σ 下降；系統阻抗若近似與密度成正比，體積流量可比約維持 1。層流自然對流 h 約隨 √σ 下降。請把降額後的風量或 h 再代回熱設計，不要直接改寫本頁已算出的海平面均溫。</p>
 </section>
 <section><details><summary>計算式與適用範圍</summary><p>各面分別做一維穩態熱平衡。αG + h外(T外氣 − T外表面) + εσ(T長波⁴ − T外表面⁴) = q。q = (T外表面 − T內氣) / (板厚/k板 + R″棉 + 1/h內)，長波項用 K。R″棉可直接輸入，也可由棉厚（m）除以 k 算出。各面的 q 乘面積得到淨入熱量。</p><p>每面輸出為代表性均溫。模型使用同一個外側對流係數及有效長波環境溫度，忽略角落熱橋、縫隙漏風、機櫃內部熱源及暫態蓄熱。底面預設是可與外氣換熱的離地板面，接地情境需另外處理。</p><a href="https://energyplus.net/assets/nrel_custom/pdfs/pdfs_v22.2.0/EngineeringReference.pdf">EnergyPlus Engineering Reference · Outside Surface Heat Balance</a></details></section>
 </main>
@@ -262,5 +270,15 @@ get('csv').onclick=()=>{
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+function renderAltitude(){
+  const z=Math.max(0,Math.min(4000,get('altitude').valueAsNumber||0));
+  const T=(get('out').valueAsNumber||35)+273.15;
+  const p=101325*(1-0.0065*z/288.15)**5.255;
+  const rho=p/(287.058*T), rho0=101325/(287.058*T), sigma=rho/rho0;
+  get('altitude-metrics').innerHTML=[['海拔',z.toFixed(0)+' m'],['空氣密度比 σ',sigma.toFixed(3)],['風扇靜壓／質量流比',sigma.toFixed(3)],['自然對流 h 比',Math.sqrt(sigma).toFixed(3)]].map(([label,value])=>'<div class="metric">'+label+'<b>'+value+'</b></div>').join('');
+}
+get('altitude').addEventListener('input',renderAltitude);
+get('out').addEventListener('input',renderAltitude);
 render();
+renderAltitude();
 </script></body></html>

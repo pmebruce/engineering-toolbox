@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<script defer src="/engineering-toolbox/appearance.js?v=7"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18314b">
+<meta name="description" content="以鰭片幾何與風扇 P-Q 曲線求強制對流工作點、熱阻與基板溫度。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="強制對流散熱片">
+<title>強制對流散熱片＋風扇工作點｜工程工具箱</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js?v=1.0.0"></script>
+<style id="tool-hero-layout-v1">
+.tool-hero{max-width:1220px;margin:0 auto;padding:24px 26px 28px;color:var(--ink,#18314b);background:transparent}
+.tool-hero-nav{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}
+.tool-home-link{color:var(--accent,#5654b7);font-size:18px!important;font-weight:650;line-height:1.4;text-decoration:none;white-space:nowrap}
+.tool-install{min-height:48px!important;padding:10px 17px!important;border:1px solid #bdccd4!important;border-radius:13px!important;background:#fff!important;color:#18314b!important;font-size:17px!important;font-weight:700!important}
+.tool-hero-main{display:flex;align-items:center;gap:18px;min-width:0}
+.tool-hero-logo{width:68px;height:68px;flex:0 0 68px;border-radius:19px;object-fit:contain}
+.tool-kicker{margin:0 0 6px;color:var(--accent,#087f87);font-size:14px!important;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+header.tool-hero h1{margin:0!important;font-size:32px!important;font-weight:780!important;line-height:1.22!important}
+.tool-hero-description{max-width:850px;margin:17px 0 0;color:var(--muted,#4d6478);font-size:18px!important;line-height:1.65!important}
+@media(max-width:800px){.tool-hero{padding:20px 16px 24px}.tool-hero-nav{margin-bottom:25px}header.tool-hero h1{font-size:28px!important}.tool-hero-description{font-size:16px!important}}
+</style>
+</head>
+<body>
+<header class="tool-hero">
+  <div class="tool-hero-nav"><a class="tool-home-link" href="../">← 工程工具箱</a><button class="tool-install" id="install" type="button">加入主畫面</button></div>
+  <div class="tool-hero-main"><img class="tool-hero-logo" src="./icon-192.png" alt=""><div class="tool-hero-copy"><div class="tool-kicker">FORCED CONVECTION / FAN P-Q</div><h1>強制對流散熱片＋風扇工作點</h1></div></div>
+  <p class="tool-hero-description">用鰭片風道阻抗與風扇曲線求交點，再估算對流熱阻與基板溫度。</p>
+</header>
+<div class="layout">
+<form id="form" novalidate>
+<section class="panel"><h2><span class="section-num">01</span>散熱片幾何與材料</h2>
+<div class="fields">
+<label class="field"><span>沿風向長 L <em class="unit">mm</em></span><input id="L" type="number" value="100" min="10" max="500" step="any"></label>
+<label class="field"><span>基板寬 W <em class="unit">mm</em></span><input id="baseW" type="number" value="80" min="10" max="400" step="any"></label>
+<label class="field"><span>鰭片高 <em class="unit">mm</em></span><input id="finH" type="number" value="25" min="3" max="150" step="any"></label>
+<label class="field"><span>鰭片厚 <em class="unit">mm</em></span><input id="tFin" type="number" value="1.5" min="0.3" max="10" step="any"></label>
+<label class="field"><span>鰭片數</span><input id="nFin" type="number" value="12" min="2" max="80" step="1"></label>
+<label class="field"><span>材料 k <em class="unit">W/(m·K)</em></span><input id="kFin" type="number" value="200" min="10" max="430" step="any"></label>
+<label class="field full"><span>材料預設</span><select id="mat"><option value="200">鋁擠型參考 · 200</option><option value="167">Al 6061 · 167</option><option value="201">Al 6063 · 201</option><option value="391">銅 · 391</option><option value="custom">自訂</option></select></label>
+</div>
+<small>間距 s = (W − N t) / (N − 1)。假設導風罩封住鰭頂，氣流只走鰭間矩形風道。</small>
+</section>
+<section class="panel"><h2><span class="section-num">02</span>熱負載、空氣與旁通</h2>
+<div class="fields">
+<label class="field"><span>熱負載 Q <em class="unit">W</em></span><input id="Q" type="number" value="40" min="0.1" max="5000" step="any"></label>
+<label class="field"><span>進風溫度 <em class="unit">°C</em></span><input id="Tin" type="number" value="35" min="-20" max="80" step="any"></label>
+<label class="field"><span>海拔 <em class="unit">m</em></span><input id="altitude" type="number" value="0" min="0" max="4000" step="any"></label>
+<label class="field"><span>旁通比例</span><input id="bypass" type="number" value="0" min="0" max="0.8" step="any"></label>
+<label class="field"><span>入口＋出口 K</span><input id="minorK" type="number" value="1.5" min="0" max="20" step="any"></label>
+</div>
+<small>旁通比例是未進入鰭間、但仍通過風扇的風量占比。海拔以 NASA 對流層氣壓修正密度，並按密度比縮放風扇靜壓。</small>
+</section>
+<section class="panel"><h2><span class="section-num">03</span>風扇 P-Q 曲線</h2>
+<div class="fields">
+<label class="field full"><span>曲線預設</span><select id="preset"><option value="80mm">80 mm 示範曲線</option><option value="92mm">92 mm 示範曲線</option><option value="120mm">120 mm 示範曲線</option><option value="custom">自訂點</option></select></label>
+<label class="field"><span>風扇數量</span><input id="fanCount" type="number" value="1" min="1" max="8" step="1"></label>
+<label class="field"><span>排列</span><select id="arrangement"><option value="parallel">並聯</option><option value="series">串聯</option></select></label>
+<label class="field full"><span>每列：CFM, Pa</span><textarea id="pq" spellcheck="false">0, 45
+8, 38
+16, 28
+24, 14
+32, 0</textarea></label>
+</div>
+<small>請換成同一密度、同一轉速的實測或型錄曲線，並包含零風量與自由送風端。並聯加總風量，串聯加總靜壓。</small>
+<div class="actions"><button class="primary" type="submit">更新計算</button><button type="button" id="reset">恢復示範</button></div>
+</section>
+</form>
+<div>
+<div id="error" class="error" role="alert"></div>
+<output id="result" aria-live="polite"></output>
+<section class="panel"><h2>風扇 P-Q 與系統阻抗</h2><div id="chart"></div><p class="legend"><i style="background:#087f87"></i>風扇曲線　<i style="background:#d77934"></i>系統阻抗　<i style="background:#18314b"></i>工作點</p></section>
+<section class="panel"><h2>工作點明細</h2><div id="detail" class="table-wrap"></div><div id="warnings"></div></section>
+</div>
+<section class="panel details">
+<details open><summary>模型假設與適用範圍</summary>
+<p>穩態、單相空氣、鰭片與基板等溫近似後再以鰭片效率修正。未計輻射、基板擴散熱阻、入口發展段強化換熱與局部熱點。旁通以固定比例近似，實際旁通會隨阻抗改變。</p>
+<p>矩形風道層流採充分發展 Poiseuille／Nu 關聯式，紊流採光滑管 Petukhov 與 Gnielinski，Re 2300–4000 線性銜接。建議 Re 大致落在 200–2×10⁴。海拔 0–4000 m，膜溫性質採 Sutherland 黏度與簡化導熱係數。</p>
+</details>
+<details><summary>公式</summary>
+<div class="formula">Dh = 2 s H / (s + H)，v = Q_channel / A_flow<br>
+ΔP = (f L / Dh + K) ρ v² / 2<br>
+工作點：ΔP_fan(Q) = ΔP_system(Q)<br>
+h = Nu k / Dh，η = tanh(mH)/(mH)，R_sa = 1 / [C (1 − exp(−h A_eff / C))]<br>
+T_base = T_in + Q R_sa，ΔT_air = Q / (ṁ cp)</div>
+</details>
+</section>
+</div>
+<footer><span>計算在此裝置執行 · 不上傳輸入資料</span><span>v1.0.0</span></footer>
+<dialog id="install-help"><h2>加入手機主畫面</h2><p>iPhone：用 Safari 開啟，點「分享」→「加入主畫面」。</p><p>Android：用 Chrome 開啟，點選單中的「安裝應用程式」。</p><button id="close-help" type="button">知道了</button></dialog>
+</body>
+</html>

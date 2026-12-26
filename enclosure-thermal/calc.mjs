@@ -1,11 +1,20 @@
 // SI units internally. No external data or network requests.
-export function air(T) {
-  const rho=101325/(287.058*T), mu=1.716e-5*(T/273.15)**1.5*(273.15+111)/(T+111);
+export function altitudePressure(z) {
+  const altitude=Math.max(0,Math.min(4000,z||0));
+  return 101325*(1-0.0065*altitude/288.15)**5.255;
+}
+export function air(T,pressure=101325) {
+  const rho=pressure/(287.058*T), mu=1.716e-5*(T/273.15)**1.5*(273.15+111)/(T+111);
   const k=.0241*(T/273.15)**.9, cp=1006;
-  return {rho,mu,k,nu:mu/rho,alpha:k/(rho*cp),Pr:mu*cp/k,beta:1/T};
+  return {rho,mu,k,nu:mu/rho,alpha:k/(rho*cp),Pr:mu*cp/k,beta:1/T,pressure};
+}
+export function altitudeDerating(altitude,tempC) {
+  const pressure=altitudePressure(altitude), T=tempC+273.15;
+  const rho=pressure/(287.058*T), rho0=101325/(287.058*T), sigma=rho/rho0;
+  return {altitude:altitude||0,pressure,rho,rho0,sigma,fanPressure:sigma,massFlow:sigma,volumeFlow:1,naturalH:Math.sqrt(sigma)};
 }
 export function enclosureFaces(p,Ts) {
-  const {L,W,H,Ta,Tr,eps,bottom,mode,h}=p, dt=Ts-Ta, a=air((Ts+Ta)/2+273.15);
+  const {L,W,H,Ta,Tr,eps,bottom,mode,h}=p, dt=Ts-Ta, a=air((Ts+Ta)/2+273.15,p.pressure??101325);
   const defs=[['前／後面',2*L*H,H,'vertical',2],['左／右面',2*W*H,H,'vertical',2],['頂面',L*W,L*W/(2*(L+W)),'up',1],['底面',bottom?L*W:0,L*W/(2*(L+W)),'down',1]];
   return defs.map(([name,A,len,kind,count])=>{
     const Ra=9.81*a.beta*Math.abs(dt)*len**3/(a.nu*a.alpha);
