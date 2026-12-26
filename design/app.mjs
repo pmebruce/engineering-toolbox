@@ -1,3 +1,4 @@
+import {diagram,chart} from './figures.mjs';
 import {network,airCase,liquidCase} from './model.mjs';
 import {FAN_PRESETS} from '../forced-heatsink/calc.mjs';
 const $=id=>document.getElementById(id);
@@ -57,13 +58,6 @@ function liquidInputs(){
 }
 const tiles=items=>'<div class="tiles">'+items.map(([t,n,u='',d=1])=>'<div class="tile"><small>'+t+'</small><b>'+(typeof n==='string'?n:fmt(n,d))+' '+u+'</b></div>').join('')+'</div>';
 const table=(head,rows)=>'<table><thead><tr>'+head.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-function chart({end,flow,sys,source},units){
- const stop=Math.min(end,flow*1.65),top=Math.max(sys(stop),source?.(0)||0)*1.08;
- const X=q=>46+274*q/stop,Y=p=>164-147*p/top;
- const line=(fn,color)=>'<polyline fill="none" stroke="'+color+'" stroke-width="3" points="'+Array.from({length:101},(_,i)=>{const q=i*stop/100;return X(q)+','+Y(fn(q))}).join(' ')+'"/>';
- const x=X(flow),y=Y(sys(flow));
- return '<svg viewBox="0 0 336 201" role="img" aria-label="系統阻抗與工作點"><g font-size="13" fill="#375569">'+[0,1,2,3].map(i=>'<path stroke="#dae5eb" d="M46 '+Y(top*i/3)+' H320"/><text x="42" y="'+(Y(top*i/3)+4)+'" text-anchor="end">'+fmt(top*i/3)+'</text><text x="'+X(stop*i/3)+'" y="184" text-anchor="middle">'+fmt(stop*i/3)+'</text>').join('')+line(sys,'#007778')+(source?line(source,'#3364ba'):'')+'<path stroke="#aa5515" stroke-dasharray="4 4" d="M46 '+y+' H'+x+' V164"/><circle cx="'+x+'" cy="'+y+'" r="5" fill="#c35b12"/></g></svg>'+note(units+'　綠線為系統阻抗'+(source?'，藍線為供壓曲線':'')+'，橘點為工作點。');
-}
 function airResult(r){
  const cases=[['目前',r],['濾阻 ×2',airCase(s,s.speed,s.dirty*2)],['降速 20%',airCase(s,s.speed*0.8)]];
  return box('氣冷工作點',tiles([['總風量',r.flow,'CFM'],['過鰭風量',r.channel,'CFM'],['系統壓降',r.dp,'Pa'],['鰭間出口',r.th.Tout,'°C'],['散熱片 Rsa',r.th.rsa,'K/W',3],['預估聲壓',r.noise,'dBA']])+chart(r.chart,'CFM / Pa')+
@@ -83,24 +77,6 @@ function liquidResult(r){
  (r.minTin>r.maxTin?warn('目前流量下，結溫與裸管防露條件無交集。'):s.tin<r.minTin?warn('供液低於防露下限，需檢查接頭、保溫或除濕。'):note('入口液溫相對防露下限的裕度為 '+fmt(s.tin-r.minTin)+' K。'))+
  details('計算假設與限制',note('支路 ΔP ∝ 流量²，泵浦壓力 = 截止壓力 × [1 − (流量 / 零壓流量)²]。指定流量模式只計算所需壓力。板熱阻按參考流量比的負冪縮放，板溫 = 平均液溫 ＋ 每片總熱 × 板熱阻。未解歧管沿程壓力差。')+note('以入口液溫近似裸管最低表溫。最低流量只考慮結溫，供液上限採當前物性與流量線性推估。外推超過量測範圍請重新驗證。')+link('rack-liquid','歧管分流')+' · '+link('pipe-condensation','管路防露')+' · <a href="/heat-exchanger-estimator/">換熱器選型 ↗</a>'));
 }
-function diagram(r){
- const groups=[1,2,3].map(path=>r.layers.filter(l=>l.path===path)).filter(ls=>ls.length);
- const common=r.layers.filter(l=>!l.path);
- const row=(x,y,t,sub)=>'<rect x="'+x+'" y="'+y+'" width="96" height="52" rx="8" fill="#e6f4f5" stroke="#a1ced1"/><text x="'+(x+48)+'" y="'+(y+21)+'">'+t+'</text><text x="'+(x+48)+'" y="'+(y+40)+'">'+sub+'</text>';
- const wire=(x,y,to)=>'<path d="M'+x+' '+y+' H'+to+'" stroke="#318085" fill="none" stroke-width="2"/>';
- const mid=groups.length&&common.length?98:39;
-
- const title=groups.length?'並聯分流':'串聯熱阻';
- return box(title,'<svg viewBox="0 0 320 '+(mid+111)+'" role="img" aria-label="接面經共用熱阻與支路連到散熱面"><g font-size="14" text-anchor="middle" fill="#114051">'+
- '<text x="160" y="16">接面 '+fmt(r.T)+' °C · '+fmt(s.q)+' W</text>'+
- '<path d="M160 22 V'+(groups.length?mid-7:mid+70)+' M160 '+(mid+62)+' V'+(mid+70)+'" stroke="#318085" stroke-width="2"/>'+
- (common.length?row(112,30,'共用段',fmt(common.reduce((a,l)=>a+l.r,0),3)+' K/W'):'')+
- (groups.length?wire(160-105*(groups.length-1)/2,mid-7,160+105*(groups.length-1)/2)+wire(160-105*(groups.length-1)/2,mid+62,160+105*(groups.length-1)/2)+groups.map((ls,i)=>{
- const x=160+105*(i-(groups.length-1)/2);
- return '<path d="M'+x+' '+(mid-7)+' v69" stroke="#318085" stroke-width="2"/>'+row(x-48,mid,'路徑 '+' ABC'[ls[0].path],fmt(ls[0].w,2)+' W');
- }).join(''):'')+'<text x="160" y="'+(mid+92)+'">接觸面 '+fmt(r.base)+' °C</text></g></svg>');
-}
-
 function draw(){
  const problem=document.querySelector('#inputs :invalid');
  try{
@@ -117,13 +93,13 @@ function draw(){
     sorted.map(l=>'<div class="line"><span style="overflow-wrap:anywhere">'+path(l)+'</span><strong>'+fmt(l.sensitivity/10,3)+' K</strong></div><div class="bar"><i style="width:'+100*l.sensitivity/sorted[0].sensitivity+'%"></i></div>').join(''));
   $('result').innerHTML=(mode==='air'?airResult(r):mode==='liquid'?liquidResult(r):'')+output;
   const preview=$('preview');
-  if(preview)preview.innerHTML=diagram(r);
+  if(preview)preview.innerHTML=diagram(mode,r,s);
   $('live').className=r.margin<0||(mode==='liquid'&&(s.tin<r.minTin||r.hx?.balance>s.tin))?'bad':'';
   $('live').innerHTML='<b>Tj '+fmt(r.T)+' °C</b><span>裕度 '+fmt(r.margin)+' K</span><a href="#result">結果 ↓</a>'+(mode==='liquid'&&s.tin<r.minTin?'<span style="width:100%">防露不足 · 供液低於下限 '+fmt(r.minTin-s.tin,2)+' K</span>':'')+(r.hx?.balance>s.tin?'<span>換熱能力不足</span>':'');
  }catch(e){$('preview')?.replaceChildren();$('live').className='bad';$('live').textContent=e.message;$('result').replaceChildren()}
 }
 function render(){
- $('inputs').innerHTML=(mode==='network'?'<div id="preview"></div>':'')+box('熱源與限制',fields(field('q',undefined,0.001),field('tj',undefined,-60,500),...(mode==='network'?[field('plate',undefined,-60,500)]:[]))+note('三種設計共用元件損耗、結溫上限與熱阻網路。'))+
+ $('inputs').innerHTML='<div id="preview"></div>'+box('熱源與限制',fields(field('q',undefined,0.001),field('tj',undefined,-60,500),...(mode==='network'?[field('plate',undefined,-60,500)]:[]))+note('三種設計共用元件損耗、結溫上限與熱阻網路。'))+
  (mode==='air'?airInputs():mode==='liquid'?liquidInputs():'')+layers();
  draw();
 }
@@ -173,3 +149,25 @@ addEventListener('hashchange',navigate);
 if(location.hash==='#result')history.replaceState(null,'','#network');
 $('live').onclick=e=>{if(e.target.tagName==='A'){e.preventDefault();$('result').scrollIntoView()}};
 navigate();
+
+const zoom=document.createElement('dialog');
+zoom.className='zoom-figure';
+zoom.setAttribute('aria-label','工程圖放大檢視');
+zoom.innerHTML='<div class="line"><strong></strong><button type="button" data-scale>適合寬度</button><button type="button" data-close>關閉</button></div><div class="zoom-scroll"></div>';
+document.body.append(zoom);
+const canvas=zoom.querySelector('.zoom-scroll'),scaleButton=zoom.querySelector('[data-scale]');
+zoom.querySelector('[data-close]').onclick=()=>zoom.close();
+scaleButton.onclick=()=>{
+ const fit=canvas.classList.toggle('fit');
+ scaleButton.textContent=fit?'放大圖':'適合寬度';
+};
+document.addEventListener('click',e=>{
+ const fig=e.target.closest('.engineering-figure');
+ if(!fig||!e.target.closest('[data-zoom],svg'))return;
+ zoom.querySelector('strong').textContent=fig.querySelector('strong').textContent;
+ canvas.replaceChildren(fig.querySelector('svg').cloneNode(true));
+ canvas.classList.remove('fit');
+ scaleButton.textContent='適合寬度';
+ zoom.showModal();canvas.scrollTo((canvas.scrollWidth-canvas.clientWidth)/2,0);
+});
+addEventListener('hashchange',()=>zoom.close());

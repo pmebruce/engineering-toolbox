@@ -15,3 +15,17 @@ svg{width:100%;display:block}input[type=checkbox]{display:inline-block;width:20p
 .bar{height:7px;background:#dbe8ee;border-radius:6px;margin:5px 0 12px}.bar i{display:block;background:#00877e;height:100%;border-radius:6px}
 #choices{margin-bottom:10px}.line small{overflow-wrap:anywhere}
 @media(max-width:800px){.columns{display:flex;flex-direction:column;gap:0}section{padding:13px}#live{font-size:15px;padding:9px 10px}#live b{font-size:17px}nav{gap:5px}nav a{font-size:16px}.fields,.tiles{gap:9px}th,td{font-size:14px}.line{flex-wrap:wrap}}
+#preview:not(:empty){background:white;border:1px solid #ccdfe9;border-radius:14px;margin-bottom:14px;padding:12px}
+.engineering-figure{min-width:0;margin:12px 0}
+#preview .engineering-figure{margin:0}
+.engineering-figure strong{font-size:18px}
+.engineering-figure .line{margin-bottom:8px}
+.engineering-figure svg{cursor:zoom-in;margin:0 auto;max-width:490px}
+.engineering-figure small{display:block;margin-top:5px}
+.zoom-figure{width:min(96vw,900px);max-width:96vw;margin:auto;max-height:94dvh;padding:10px;border:none;border-radius:14px;color:#14354c;background:white}
+.zoom-figure::backdrop{background:#0c293fc9}
+.zoom-figure .line{padding:0 3px 8px}.zoom-figure strong{margin-right:auto}
+.zoom-scroll{max-height:calc(94dvh - 88px);overflow:auto;overscroll-behavior:contain}
+.zoom-scroll svg{width:100%;min-width:620px}
+.zoom-scroll.fit svg{min-width:0}
+@media(max-width:370px){.zoom-figure .line{gap:3px}.zoom-figure button{padding:5px;font-size:15px}.zoom-figure strong{font-size:15px}}
