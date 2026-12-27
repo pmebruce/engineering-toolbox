@@ -156,11 +156,17 @@ export function mountGuide(card,key,notes,cellNotes) {
      '接面到基板用各顆的損耗；基板到空氣承受總損耗。上圖最多示意八顆，下方可切換正面、側面與背面。',['count 元件 顆','p 總損耗 W','jc 封裝 K/W','cs 接觸 K/W','n 鰭片 片','limit 上限 °C'],['單顆損耗','接面到基板溫差',1,'RθJC 與 RθCS 固定']);break}
    case 'fan-filter':{
     const series=val('arrangement')==='series',n=clip(num('count'),1,3);
+    const media=find('media')?.value||'';
+    const pad=media.startsWith('g');
+    const layer=media==='none'?stream(227,277,air):media==='mesh'?
+     box(240,45,24,120,pale,2,ink)+rep(3,i=>line('M'+(244+i*8)+' 45v120',metal))+rep(14,i=>line('M240 '+(51+i*8)+'h24',metal)):
+     pad?box(234,45,36,120,'#ffedcf',2,copper)+rep(12,i=>line('M237 '+(51+i*10)+'q6 -5 14 0t15 0',copper,1.6)):
+     box(234,45,36,120,'#ffedcf',2,copper)+line('M238 48'+rep(7,i=>' L266 '+(56+16*i)+' L238 '+(64+16*i)),heat,2);
     show('風扇與濾網的工作點',txt(180,23,val('count')+' 顆'+(series?'串聯 · 同流量疊加壓力':'並聯 · 同壓差疊加風量'))+
      rep(n,i=>'<g transform="translate('+(series?35+i*56:70)+' '+(series?105:104+(i-(n-1)/2)*46)+') scale('+(series?.72:.61)+')">'+fan(0,0)+'</g>')+
-     stream(184,225,air)+box(234,45,36,120,'#ffedcf',2,copper)+line('M238 48'+rep(7,i=>' L266 '+(56+16*i)+' L238 '+(64+16*i)),heat,2)+stream(280,341,air)+
+     stream(184,225,air)+layer+stream(280,341,air)+
      foot('迎風面 '+val('width')+' × '+val('height')+' mm'),
-     '以有效迎風面積求面風速。濾網阻抗與風扇曲線交點是實際工作點。圖示最多三顆，阻抗倍率可模擬積塵。',['count 風扇 顆','speed 轉速 %','width 有效寬 mm','height 有效高 mm','dirty 阻抗倍率'],['風量','慣性壓降',2,'固定面積與 K 的慣性項，實際依輸入曲線']);break}
+     '風扇與總阻抗曲線的交點為預估工作點。圖示最多三顆，點「濾網」可切換規格。',['media 濾網','count 風扇 顆','speed 轉速 %','width 有效寬 mm','height 有效高 mm','dirty 阻抗倍率'],media==='none'||media==='m5'?null:pad?['風量','濾棉壓降',num('exponent',1.5),'固定迎風面積，依選定指數推估']:['風量','慣性壓降',2,'固定面積與 K 的慣性項，實際依輸入曲線']);break}
    case 'fan-noise':
     show('多聲源與接收位置',txt(180,23,'同一評估點 · 聲能相加')+'<g transform="translate(58 69) scale(.7)">'+fan(0,0)+'</g><g transform="translate(58 137) scale(.7)">'+fan(0,0)+'</g>'+line('M91 69L290 103L91 137',air,2,'6 4')+dot(290,103,9,blue)+line('M290 113V147',ink,3)+txt(289,71,'接收點')+foot('等強獨立聲源加倍約 +3 dB'),
      '聲壓需先換到相同距離與條件，再按能量相加。聲功率與聲壓不可混用。圖示以兩顆風扇說明。',['flowTarget 目標風量 CFM','distance 距離 m','limit 上限 dBA','prop-from 原距離 m','prop-to 新距離 m','speed-count 風扇 顆'],['聲源數','合成級變化',10,'等強、非相干、同距離，縱軸為 dB']);break;
@@ -253,7 +259,7 @@ export function mountGuide(card,key,notes,cellNotes) {
     ticks.map(v=>txt(X(v),171,v,ink,40,14)).join('')+
     line('M50 40V152H334',metal,1.4)+line(rep(61,i=>{const v=lo+i*(hi-lo)/60;return (i?'L':'M')+X(v)+' '+Y(fn(v))+' '}),blue,3)+
     dot(X(1),Y(fn(1)),5,heat)+txt(185,197,x+(rc?'':' (倍)'),ink,320,15);
-  return [content,assumption+'。'+(rc?'經過 1τ 約完成 63.2%。':log?'橘點為原條件，縱軸為相對變化量。':'橘點為 1 倍基準。只改變橫軸，變為 2 倍時，縱軸為 '+fn(2)+' 倍。')];
+  return [content,assumption+'。'+(rc?'經過 1τ 約完成 63.2%。':log?'橘點為原條件，縱軸為相對變化量。':'橘點為 1 倍基準。只改變橫軸，變為 2 倍時，縱軸為 '+Number(fn(2).toFixed(3))+' 倍。')];
  }
  root.innerHTML=`<style>
  :host{font:16px/1.55 system-ui,sans-serif;color:#16354b;letter-spacing:normal;text-align:left}

@@ -36,3 +36,13 @@ main > header.hero {
   .hero .identity h1 {text-wrap:balance}
   .hero nav button {padding-inline:8px}
 }
+
+#media-card a,#preset-details summary,a[href="#media-card"]{color:#00645f;font-weight:650;font-size:16px}
+#media-card select,#media-card input{font-size:16px;width:100%;min-width:0}
+#media-card label{margin:8px 0}
+#media-card [hidden],#manual-curve[hidden],#manual-method[hidden],#preset-details[hidden]{display:none!important}
+#media-result:not(:empty){margin:10px 0 0;padding:10px;border-radius:9px;color:#144359;background:#e6f4f6;font-weight:650}
+#media-result:empty{display:none}
+#preset-values{white-space:pre-wrap;max-height:240px;overflow:auto}
+#advanced-source{display:block;color:#85430c}
+#filter-settings,#media-card{scroll-margin-top:16px}

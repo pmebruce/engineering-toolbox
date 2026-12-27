@@ -262,6 +262,24 @@ def run(b):
             p.wait_for_timeout(450)
             verify_graphics(p,key)
             p.fill('#flow','6')
+        if key=='fan-filter':
+            original=p.locator('#filterText').input_value()
+            p.select_option('#count','3')
+            for variant in ['g2','g3a','g3b','g4a','g4b','mesh','none','m5']:
+                p.select_option('#media',variant)
+                assert p.locator('#count').input_value()=='3'
+                assert p.locator('#width').input_value()=='263'
+                assert p.locator('#advanced-output').is_visible(),variant
+                assert not p.locator('#error').is_visible(),variant
+                if variant!='m5':
+                    assert '面風速' in p.locator('#media-result').inner_text(),variant
+                if variant=='none':
+                    assert '濾網壓降 0 Pa' in p.locator('#media-result').inner_text()
+                if variant=='g4b':
+                    assert '2 m/s　69 Pa' in p.locator('#preset-values').text_content()
+            p.select_option('#media','')
+            p.select_option('#count','2')
+            assert p.locator('#filterText').input_value()==original
         if key in ('fluid-properties','fan-filter'):
             dropdown,options = ('#chart-property',['rho','cp','k','mu']) if key=='fluid-properties' else ('#displayFlow',['m3/h','L/s','m3/s','CFM'])
             for option in options:
