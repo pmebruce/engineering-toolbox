@@ -46,3 +46,20 @@ main > header.hero {
 #preset-values{white-space:pre-wrap;max-height:240px;overflow:auto}
 #advanced-source{display:block;color:#85430c}
 #filter-settings,#media-card{scroll-margin-top:16px}
+
+#grade-guide{margin-top:14px;border-top:1px solid #cadae1;min-width:0;line-height:1.6;color:#173444}
+#grade-guide summary{padding:13px 0 5px;color:#00645f;cursor:pointer}
+#grade-badge{display:inline-block;padding:1px 7px;background:#e0f3ef;color:#005b54;border-radius:6px;font-size:15px}
+#grade-guide h3{font-size:18px;margin:20px 0 5px}
+#grade-guide p,#grade-guide li{font-size:16px;margin:6px 0 12px}
+#grade-guide ul{padding-left:20px}
+#grade-tip{padding:10px 12px;background:#edf6fa;border-radius:8px}
+#grade-guide table{table-layout:fixed;width:100%;white-space:normal}
+#grade-guide :is(th,td){text-align:left;font-size:16px;padding:8px 4px;color:#193b50;background:white;white-space:normal}
+#grade-guide th:first-child{width:38%}
+#grade-guide thead th{background:#edf3f7}
+#grade-guide [aria-current]>*{background:#daf3ed;color:#00554b;font-weight:700}
+#grade-guide [aria-current] th{box-shadow:inset 4px 0 #00685f;padding-left:9px}
+#grade-guide svg{display:block;width:100%;max-width:430px;margin:10px auto}
+#grade-guide a{display:block;text-decoration:underline;padding:7px 0}
+@media(max-width:365px){#grade-guide :is(th,td){font-size:15px;padding:8px 2px}}

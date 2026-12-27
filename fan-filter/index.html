@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant-TW"><head><meta charset="utf-8"><script defer src="/engineering-toolbox/appearance.js?v=7"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eef3f5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="風扇阻抗"><meta name="description" content="整理風扇 PQ 與濾網阻抗資料，統一單位、疊圖、估算工作點，匯出 CFD 設定用曲線表。資料只在本機處理。"><title>風扇／濾網阻抗曲線整理器</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon-180.png"><link rel="stylesheet" href="./style.css?v=1.4"><script type="module" src="./app.js?v=1.4.0"></script></head>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><script defer src="/engineering-toolbox/appearance.js?v=7"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eef3f5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="風扇阻抗"><meta name="description" content="整理風扇 PQ 與濾網阻抗資料，統一單位、疊圖、估算工作點，匯出 CFD 設定用曲線表。資料只在本機處理。"><title>風扇／濾網阻抗曲線整理器</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon-180.png"><link rel="stylesheet" href="./style.css?v=1.5"><script type="module" src="./app.js?v=1.5.0"></script></head>
 <body><main>
 <header class="hero"><nav><a href="../">← 工程工具箱</a><button id="install" class="secondary">加入主畫面</button></nav><div class="identity"><img src="./logo.svg" alt="" width="64" height="64"><div><p class="eyebrow">AIRFLOW / FAN & FILTER</p><h1>風扇／濾網阻抗曲線</h1></div></div><p class="description">把零散的 PQ 與壓降資料，整理成一張看得懂、帶得走的曲線圖。</p><div class="status"><span id="save-status">資料只在本機處理</span><span id="demo-status" class="badge">示範資料 · 非產品規格</span></div></header>
 <section class="card" id="media-card">
@@ -12,13 +12,58 @@
 <option value="g3b">G3 濾棉 · 15 mm</option>
 <option value="g4a">G4 濾棉 · 20 mm</option>
 <option value="g4b">G4 濾棉 · 25 mm</option></optgroup>
-<optgroup label="摺疊式 · SPCB"><option value="m5">M5 細摺濾網 · 25 mm</option></optgroup>
+<optgroup label="摺疊式 · SPCB"><option value="m5">M5（F5）細摺濾網 · 25 mm</option></optgroup>
 <optgroup label="其他阻抗"><option value="mesh">尼龍網／金屬網 · 自訂 K</option><option value="none">無濾網</option></optgroup></select></label>
 <label id="power-field" hidden>壓降推估指數 n<select id="exponent"><option value="1">1 · 線性</option><option value="1.5" selected>1.5 · 初估</option><option value="2">2 · 平方</option></select></label>
 <label id="k-field" hidden>損失係數 K<input id="meshK" type="number" min="0" step="any" value="5.7"></label>
 <p class="note" id="media-summary"></p>
 <a id="source-link" hidden target="_blank" rel="noopener noreferrer">查看原廠規格 PDF</a>
 <p id="media-result" aria-live="polite"></p>
+<details id="grade-guide">
+<summary>濾網等級與選型指南 <span id="grade-badge">G1–F9</span></summary>
+<p id="grade-tip" aria-live="polite"></p>
+<h3>初效 · 粉塵重量</h3>
+<p>EN 779:2012 以人工試驗粉塵的平均重量捕集率 Aₘ 分級。適合查大顆粒粉塵的預過濾能力。</p>
+<table aria-label="初效濾網平均重量捕集率">
+<thead><tr><th>等級</th><th>平均捕集率 Aₘ</th></tr></thead>
+<tbody>
+<tr data-grade="G1"><th scope="row">G1</th><td>50% ≤ Aₘ &lt; 65%</td></tr>
+<tr data-grade="G2"><th scope="row">G2</th><td>65% ≤ Aₘ &lt; 80%</td></tr>
+<tr data-grade="G3"><th scope="row">G3</th><td>80% ≤ Aₘ &lt; 90%</td></tr>
+<tr data-grade="G4"><th scope="row">G4</th><td>Aₘ ≥ 90%</td></tr>
+</tbody></table>
+<h3>中效與細效 · 0.4 μm 粒子</h3>
+<p>看平均過濾效率 Eₘ。舊稱 F5、F6 在 2012 版改稱 M5、M6。兩張表的百分比不能直接比較。</p>
+<table aria-label="中效與細效濾網平均過濾效率">
+<thead><tr><th>等級</th><th>平均效率 Eₘ</th></tr></thead>
+<tbody>
+<tr data-grade="M5"><th scope="row">M5（F5）</th><td>40% ≤ Eₘ &lt; 60%</td></tr>
+<tr data-grade="M6"><th scope="row">M6（F6）</th><td>60% ≤ Eₘ &lt; 80%</td></tr>
+<tr data-grade="F7"><th scope="row">F7</th><td>80% ≤ Eₘ &lt; 90%</td></tr>
+<tr data-grade="F8"><th scope="row">F8</th><td>90% ≤ Eₘ &lt; 95%</td></tr>
+<tr data-grade="F9"><th scope="row">F9</th><td>Eₘ ≥ 95%</td></tr>
+</tbody></table>
+<p>M5、M6 為中效。細效 F7、F8、F9 還要求最低效率分別達 35%、55%、70%。</p>
+<h3>同樣迎風面，濾材怎麼排？</h3>
+<svg viewBox="0 0 308 138" role="img" aria-label="平板濾棉與摺疊濾網側剖面，空氣向右通過相同高度的迎風面，摺疊可增加展開面積">
+<rect width="148" height="138" rx="9" fill="#ecf5f8"/><rect x="160" width="148" height="138" rx="9" fill="#ecf5f8"/>
+<g fill="#153951" font-size="17" font-weight="600" text-anchor="middle"><text x="74" y="24">平板濾棉</text><text x="234" y="24">摺疊濾網</text></g>
+<path d="M74 37V126 M212 37L255 46 212 55 255 64 212 73 255 82 212 91 255 100 212 109 255 118 212 126" stroke="#b05017" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<g fill="none" stroke="#006c89" stroke-width="2.6"><path id="flow-arrows" d="M14 52H52l-7 -5m7 5-7 5M14 82H52l-7 -5m7 5-7 5M14 112H52l-7 -5m7 5-7 5"/>
+<use href="#flow-arrows" x="80"/><use href="#flow-arrows" x="152"/><use href="#flow-arrows" x="252" transform="translate(69 0) scale(.75 1)"/></g></svg>
+<p>藍箭頭是氣流，橘線是濾材。相同迎風面下，摺疊能增加展開面積。摺距和支撐網也會影響壓降。面風速仍用風量除以有效迎風面積。</p>
+<h3>機櫃選型與 FloTHERM</h3>
+<ul>
+<li><b>電源設備</b>　要減少散熱鰭片積灰，可先比較 G2～G4 平板濾棉。本工具提供 5～25 mm 的規格範例。</li>
+<li><b>戶外機櫃</b>　細塵較多時，可比較 M5 細摺 25 mm 與 G4 平板 25 mm。防雨與密封需另外確認。</li>
+<li><b>儲能櫃</b>　先確認外氣進風路徑，再比較乾淨與積塵時的工作點，檢查風量是否仍滿足散熱需求。</li>
+</ul>
+<p><b>過濾等級不能決定壓降。</b> 請優先匯入實測或原廠面風速與壓降曲線，再擬合 Advanced 的 A、B。若使用單點推估，係數僅適合初步比較。</p>
+<p>以上為 EN 779:2012 舊制查表。新規格若採 ISO 16890，請查產品的實測分級，無法直接換算。</p>
+<a href="https://www.eurovent.eu/wp-content/uploads/publications-files/eurovent-rec-4-20-recommendation-concerning-classification-of-air-filters-2012-en.pdf#page=3" target="_blank" rel="noopener noreferrer">Eurovent 4/20 · 分級表 1</a>
+<a href="https://www.eurovent.eu/wp-content/uploads/news-files/eurovent-rec-4-23-selection-of-en-iso-16890-rated-air-filter-classes-2017-print.pdf#page=9" target="_blank" rel="noopener noreferrer">Eurovent 4/23 · 新舊制比較</a>
+</details>
+
 </section>
 <div class="workspace"><section class="results" aria-label="曲線與計算結果">
 <div id="error" class="error" role="alert" hidden></div>

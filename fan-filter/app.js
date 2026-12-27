@@ -16,7 +16,28 @@ const pads={
 };
 const hencolin='https://www.hencolin.com/wp-content/uploads/2023/12/Polyester-Filter-Media-Rolls-Pads.pdf';
 const spcb='https://assets.spcb.co.uk/docs/specification-files/specs-filters/Finepleat-Panels-M5-M6-Technical-Sheets.pdf#page=1';
+const gradeNotes={
+ G2:'適合先攔截較大的粉塵。若重視細塵，請另查粒子效率。',
+ G3:'可用於電源進風預過濾。比較 10 與 15 mm 時，請用同一迎風面積和風扇設定。',
+ G4:'初效濾網中重量捕集率較高。可比較 20 與 25 mm 在相同風量下的壓降。',
+ M5:'舊稱 F5。用 0.4 μm 粒子效率評估細塵，請注意本款摺疊濾網的曲線只到 2 m/s。'
+};
+function syncGrade(id){
+ const grade=({g2:'G2',g3a:'G3',g3b:'G3',g4a:'G4',g4b:'G4',m5:'M5'})[id];
+ const badge=grade==='M5'?'M5 / F5':grade||'G1–F9';
+ if($('grade-guide').dataset.selection===id)return;
+ $('grade-guide').dataset.selection=id;
+ $('grade-badge').textContent=badge;
+ $('grade-tip').textContent=grade?'已選 '+badge+'　'+gradeNotes[grade]:
+   id==='mesh'?'網片的 K 值只描述阻抗，無法由 K 判定過濾等級。':
+   id==='none'?'目前以無濾網作比較基準。':'自訂曲線請依產品規格查等級，單靠壓降無法判定。';
+ for(const row of $('grade-guide').querySelectorAll('[data-grade]')){
+  if(row.dataset.grade===grade)row.setAttribute('aria-current','true');
+  else row.removeAttribute('aria-current');
+ }
+}
 function chooseMedia(s){
+ syncGrade(s.media);
  const id=s.media,pad=pads[id],mesh=id==='mesh',off=id==='none',pleat=id==='m5';
  $('power-field').hidden=!pad;
  $('k-field').hidden=!mesh;

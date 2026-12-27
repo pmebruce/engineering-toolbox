@@ -238,6 +238,11 @@ def run(b):
             errors.append((key,actual,expected))
         if key=='cold-plate-calculator':
             assert p.locator('.calculation-step:visible').count()==6
+        if key=='fan-filter':
+            grades=p.locator('#grade-guide')
+            assert not grades.evaluate('e=>e.open')
+            grades.locator('summary').click()
+            assert grades.locator('tr[data-grade]').count()==9
         expand(p)
         for width in widths:
             inspect(p,key,width)
@@ -267,6 +272,12 @@ def run(b):
             p.select_option('#count','3')
             for variant in ['g2','g3a','g3b','g4a','g4b','mesh','none','m5']:
                 p.select_option('#media',variant)
+                selected=grades.locator('tr[aria-current=true]')
+                if variant in ('mesh','none'):
+                    assert selected.count()==0
+                else:
+                    assert selected.get_attribute('data-grade')==variant[:2].upper()
+                assert grades.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
                 assert p.locator('#count').input_value()=='3'
                 assert p.locator('#width').input_value()=='263'
                 assert p.locator('#advanced-output').is_visible(),variant
@@ -278,6 +289,8 @@ def run(b):
                 if variant=='g4b':
                     assert '2 m/s　69 Pa' in p.locator('#preset-values').text_content()
             p.select_option('#media','')
+            assert selected.count()==0
+            grades.locator('summary').click()
             p.select_option('#count','2')
             assert p.locator('#filterText').input_value()==original
         if key in ('fluid-properties','fan-filter'):
