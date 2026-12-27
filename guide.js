@@ -261,22 +261,19 @@ export function mountGuide(card,key,notes,cellNotes) {
  .row,nav,.params{display:flex;gap:7px;align-items:center;flex-wrap:wrap}nav{margin:9px 0}b{font-size:18px;margin-right:auto}
  button{font:600 15px/1.4 system-ui;color:#07596a;border-radius:9px;background:#f0f7f9;border:1px solid #bed4dd;padding:8px 11px;cursor:pointer;min-height:42px}
  nav button{flex:1}button[aria-pressed=true]{background:#075d68;border-color:#075d68;color:white}
- button:focus-visible{outline:3px solid #cc5f0c;outline-offset:1px}svg{width:100%;height:auto;display:block;cursor:zoom-in;max-width:480px;margin:auto}
+ button:focus-visible{outline:3px solid #cc5f0c;outline-offset:1px}svg{width:100%;height:auto;display:block;max-width:480px;margin:auto}
  p{margin:4px 0 9px;font-size:16px;overflow-wrap:anywhere}.muted{font-size:14px;color:#4c6879}section{min-width:0}
  .params button{padding:7px 9px;font-size:15px;background:white;color:#26465a;overflow-wrap:anywhere}
  .params span{color:#006766;margin-left:5px}.params{margin:6px 0 10px}
  .read{background:#eaf3f9;padding:9px 10px;border-radius:9px;margin-top:8px;font-size:15px}
- .read:empty,[hidden]{display:none!important}dialog{width:min(96vw,1000px);max-width:96vw;max-height:94dvh;border:0;border-radius:12px;background:white;padding:10px;color:#16354b}dialog::backdrop{background:#102738cf}
- .scroll{overflow:auto;max-height:calc(94dvh - 175px);overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;margin-top:10px}
- .scroll svg{max-width:none;cursor:grab}.scroll svg:active{cursor:grabbing}
- @media(min-width:840px){.layout{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;align-items:center}article{padding:16px 20px}}
+ .read:empty,[hidden]{display:none!important} @media(min-width:840px){.layout{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;align-items:center}article{padding:16px 20px}}
  @media(max-width:440px){article{padding:10px}nav button{padding:7px 4px}.row button{padding:7px 8px}b{font-size:17px}.params{gap:5px}}
- </style><article><div class="row"><b></b><button id="zoom">放大原理圖</button><button id="fold" aria-expanded="true">收合</button></div>
+ </style><article><div class="row"><b></b><button id="fold" aria-expanded="true">收合</button></div>
  <div id="inside"><div class="layout"><section><nav><button data-tab="0">結構原理</button><button data-tab="1">變化趨勢</button></nav><div id="picture"></div></section>
  <section><p id="help"></p><div class="muted" id="hint">點數值可跳到輸入欄</div><div class="params"></div><div class="read"></div><div class="muted" id="caption"></div></section></div></div></article>
- <dialog aria-label="放大工程圖"><div class="row"><button id="minus" aria-label="縮小">−</button><button id="fit">適合寬度</button><button id="plus" aria-label="放大">＋</button><button id="close">關閉</button></div><div class="scroll"></div></dialog>`;
- const $=s=>root.querySelector(s),popup=$('dialog'),sc=$('.scroll');
- let tab=0,prev='',timer,controls=[],zoom=1;
+`;
+ const $=s=>root.querySelector(s);
+ let tab=0,prev='',timer,controls=[];
  const metrics={
   'busbar-loss':['.card>.big','總損耗'],'pcb-via-ipc':['.result .big','孔陣列溫差'],'battery-lab':['.result-primary .result-value','目前首項'],
   'thermal-resistance-converter':['.hero-result strong','換算結果'],'pcb-k-v2':['.metric b','板厚','mm'],
@@ -337,78 +334,26 @@ export function mountGuide(card,key,notes,cellNotes) {
  tools.className='row';
  tools.style.marginTop='8px';
  $('article').append(tools);
- const jump=document.createElement('button'),open=document.createElement('button');
- jump.textContent='前往原圖 ↓';open.textContent='放大原圖';
- tools.append(jump,open);
+ const jump=document.createElement('button');
+ jump.textContent='前往原圖 ↓';
+ tools.append(jump);
  const compact=['spreading-resistance','heatsink-sizing','mosfet-heatsink','heat-exchanger-estimator','cabinet-solar','cabinet-humidity-stop','cabinet-humidity-dehumidify'].includes(key);
  let initial=true;
  function syncOriginals(){
   const figures=original();
   tools.hidden=!figures.length;
   if(!figures.length)return;
-  open.textContent=figures.length>1?'放大圖組（'+figures.length+'）':'放大原圖';
-  for(const s of figures)if(!s.matches('.recharts-surface')&&!s.closest('#psych-chart'))s.style.cursor='zoom-in';
   if(compact&&initial){
    initial=false;
-   $('#inside').hidden=true;$('#zoom').hidden=true;
+   $('#inside').hidden=true;
    $('#fold').setAttribute('aria-expanded','false');$('#fold').textContent='展開原理';
   }
  }
  jump.onclick=()=>original()[0]?.scrollIntoView({block:'center'});
- const counter=document.createElement('div');
- counter.className='row';counter.style.marginTop='6px';
- const back=document.createElement('button'),next=document.createElement('button'),desc=document.createElement('span');
- back.textContent='上一張';next.textContent='下一張';
- desc.style.cssText='flex:1;min-width:80px;font-size:15px;overflow-wrap:anywhere';
- counter.append(back,desc,next);counter.hidden=true;
- sc.before(counter);
- function enlarge(s){
-  const figures=original(),index=figures.indexOf(s);
-  if(index<0)return;
-  const clone=s.cloneNode(true);
-  // Freeze CSS applied outside the shadow root, including chart themes.
-  const copies=clone.querySelectorAll('*');
-  s.querySelectorAll('*').forEach((node,i)=>{
-   const style=getComputedStyle(node);
-   for(const prop of ['stroke','stroke-width','stroke-dasharray','fill','color','font-size','font-family','font-weight','text-anchor','opacity','visibility','display']){
-    const v=style.getPropertyValue(prop);
-    if(v&&!v.includes('url('))copies[i].style.setProperty(prop,v);
-   }
-  });
-  clone.removeAttribute('height');clone.removeAttribute('width');
-  clone.style.cssText='display:block;max-width:none;height:auto;margin:auto;cursor:grab';
-  let bg=s;
-  while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;
-  clone.style.backgroundColor=bg?getComputedStyle(bg).backgroundColor:'white';
-  sc.replaceChildren(clone);
-  counter.hidden=false;
-  desc.textContent=(index+1)+' / '+figures.length+'　'+(s.getAttribute('aria-label')||s.querySelector('title')?.textContent||'計算圖表');
-  back.hidden=next.hidden=figures.length===1;
-  back.disabled=index===0;next.disabled=index===figures.length-1;
-  back.onclick=()=>enlarge(figures[index-1]);next.onclick=()=>enlarge(figures[index+1]);
-  if(!popup.open)popup.showModal();
-  scale(innerWidth<700?1.6:1);
- }
- popup.addEventListener('close',()=>{counter.hidden=true;sc.replaceChildren()});
- open.onclick=()=>enlarge(original()[0]);
- document.addEventListener('click',e=>{
-  const s=e.target.closest('svg');
-  if(s&&!s.matches('.recharts-surface')&&!s.closest('#psych-chart,a,button')&&!e.target.closest('a,button'))enlarge(s);
- });
-
  function refresh(){render();if(!host.hidden)syncOriginals()}
  function schedule(){clearTimeout(timer);timer=setTimeout(refresh,90)}
- function scale(k){
-  zoom=clip(k,1,4);
-  sc.querySelector('svg').style.width=zoom*100+'%';
-  sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;
-  sc.scrollTop=0;
- }
  root.addEventListener('click',e=>{
   const btn=e.target.closest('button');
-  if(e.target.closest('#picture')||btn?.id==='zoom'){
-   sc.innerHTML=$('#picture').innerHTML;popup.showModal();scale(innerWidth<700?1.8:1);return
-  }
   if(!btn)return;
   if(btn.dataset.tab!=null){tab=Number(btn.dataset.tab);render()}
   if(btn.dataset.n!=null){
@@ -417,17 +362,9 @@ export function mountGuide(card,key,notes,cellNotes) {
   }
   if(btn.id==='fold'){
    const closed=$('#inside').hidden=!$('#inside').hidden;
-   btn.setAttribute('aria-expanded',String(!closed));btn.textContent=closed?'展開':'收合';$('#zoom').hidden=closed;if(!closed)render()
+   btn.setAttribute('aria-expanded',String(!closed));btn.textContent=closed?'展開':'收合';if(!closed)render()
   }
-  if(btn.id==='plus')scale(zoom+.5);
-  if(btn.id==='minus')scale(zoom-.5);
-  if(btn.id==='fit')scale(1);
-  if(btn.id==='close')popup.close();
  });
- let drag;
- sc.onpointerdown=e=>{if(e.pointerType==='mouse'){drag=[e.clientX+sc.scrollLeft,e.clientY+sc.scrollTop];sc.setPointerCapture(e.pointerId)}};
- sc.onpointermove=e=>{if(drag){sc.scrollLeft=drag[0]-e.clientX;sc.scrollTop=drag[1]-e.clientY}};
- sc.onlostpointercapture=()=>drag=null;
  for(const event of ['input','change','click','reset'])document.addEventListener(event,e=>{if(e.target!==host)schedule()},true);
  window.addEventListener('hashchange',()=>{tab=0;schedule()});
  window.addEventListener('pageshow',schedule);

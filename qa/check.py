@@ -203,10 +203,10 @@ def run(b):
         guide.locator('#picture svg').wait_for(timeout=10000)
         guide.locator('.params button').first.wait_for(state='visible',timeout=10000)
         assert guide.locator('#help').inner_text().strip(),key
-        guide.locator('#zoom').click()
-        guide.locator('#plus').click()
-        assert guide.locator('dialog svg').is_visible(),key
-        guide.locator('#close').click()
+        assert not guide.locator('#zoom,dialog').count(),key
+        guide.locator('#picture svg').evaluate('el=>el.dispatchEvent(new MouseEvent("click",{bubbles:true,composed:true}))')
+        assert not p.locator('dialog[open]').count(),key
+        assert not guide.get_by_role('button',name=re.compile('放大')).count(),key
         card = p.locator('#et-info')
         toggle = card.get_by_role('button',name='工程資訊')
         toggle.wait_for(timeout=8000)

@@ -20,15 +20,8 @@ svg{width:100%;display:block}input[type=checkbox]{display:inline-block;width:20p
 #preview .engineering-figure{margin:0}
 .engineering-figure strong{font-size:18px}
 .engineering-figure .line{margin-bottom:8px}
-.engineering-figure svg{cursor:zoom-in;margin:0 auto;max-width:490px}
+.engineering-figure svg{margin:0 auto;max-width:490px}
 .engineering-figure small{display:block;margin-top:5px}
-.zoom-figure{width:min(96vw,900px);max-width:96vw;margin:auto;max-height:94dvh;padding:10px;border:none;border-radius:14px;color:#14354c;background:white}
-.zoom-figure::backdrop{background:#0c293fc9}
-.zoom-figure .line{padding:0 3px 8px}.zoom-figure strong{margin-right:auto}
-.zoom-scroll{max-height:calc(94dvh - 88px);overflow:auto;overscroll-behavior:contain}
-.zoom-scroll svg{width:100%;min-width:0;user-select:none;cursor:grab}
-.zoom-figure .line{flex-wrap:wrap}.zoom-figure button{min-width:40px;min-height:40px}
-@media(max-width:370px){.zoom-figure .line{gap:3px}.zoom-figure button{padding:5px;font-size:15px}.zoom-figure strong{font-size:15px}}
 .stack-tabs{display:flex;gap:5px;margin:0 0 10px}
 .stack-tabs button{flex:1;font-size:15px;padding:6px 3px;background:#f4f8fb}
 .stack-tabs [aria-pressed=true]{background:#006875;color:white}

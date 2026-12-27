@@ -12,7 +12,7 @@ const circle=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const arrow=(x,y,deg,c)=>`<path transform="translate(${x} ${y}) rotate(${deg})" d="M-10 -5 L0 0 L-10 5Z" fill="${c}"/>`;
 const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 function figure(title,height,content,caption){
- return `<div class="engineering-figure"><div class="line"><strong>${title}</strong><button type="button" data-zoom>放大圖</button></div><svg viewBox="0 0 360 ${height}" role="img" aria-label="${title}"><title>${title}</title>${content}</svg><small>${caption}</small></div>`;
+ return `<div class="engineering-figure"><div class="line"><strong>${title}</strong></div><svg viewBox="0 0 360 ${height}" role="img" aria-label="${title}"><title>${title}</title>${content}</svg><small>${caption}</small></div>`;
 }
 function thermal(r,s){
  const branches=[1,2,3].map(id=>r.layers.filter(l=>l.path===id)).filter(a=>a.length);

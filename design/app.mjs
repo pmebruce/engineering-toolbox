@@ -160,38 +160,3 @@ addEventListener('hashchange',navigate);
 if(location.hash==='#result')history.replaceState(null,'','#network');
 $('live').onclick=e=>{if(e.target.tagName==='A'){e.preventDefault();$('result').scrollIntoView()}};
 navigate();
-
-const zoom=document.createElement('dialog');
-zoom.className='zoom-figure';
-zoom.setAttribute('aria-label','工程圖放大檢視');
-zoom.innerHTML='<div class="line"><strong></strong><button type="button" data-less aria-label="縮小">−</button><button type="button" data-more aria-label="放大">＋</button><button type="button" data-scale>適寬</button><button type="button" data-close>關閉</button></div><div class="zoom-scroll"></div>';
-document.body.append(zoom);
-const canvas=zoom.querySelector('.zoom-scroll'),scaleButton=zoom.querySelector('[data-scale]');
-zoom.querySelector('[data-close]').onclick=()=>zoom.close();
-let magnification=1,drag;
-function resizeFigure(value){
- magnification=Math.min(4,Math.max(1,value));
- canvas.firstElementChild.style.width=magnification*100+'%';
- canvas.scrollLeft=(canvas.scrollWidth-canvas.clientWidth)/2;
-}
-scaleButton.onclick=()=>resizeFigure(1);
-zoom.querySelector('[data-more]').onclick=()=>resizeFigure(magnification+.5);
-zoom.querySelector('[data-less]').onclick=()=>resizeFigure(magnification-.5);
-canvas.onpointerdown=e=>{
- if(e.pointerType==='mouse'){
-  drag=[e.clientX+canvas.scrollLeft,e.clientY+canvas.scrollTop];
-  canvas.setPointerCapture(e.pointerId);
- }
-};
-canvas.onpointermove=e=>{if(drag)canvas.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY)};
-canvas.onlostpointercapture=()=>drag=null;
-document.addEventListener('click',e=>{
- const fig=e.target.closest('.engineering-figure');
- if(!fig||!e.target.closest('[data-zoom],svg'))return;
- zoom.querySelector('strong').textContent=fig.querySelector('strong').textContent;
- canvas.replaceChildren(fig.querySelector('svg').cloneNode(true));
- zoom.showModal();
- resizeFigure(canvas.clientWidth<600?1.8:1);
- canvas.scrollTop=0;
-});
-addEventListener('hashchange',()=>zoom.close());
