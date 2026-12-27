@@ -61,22 +61,39 @@ function air(r,s){
  return figure('風路與散熱片',425,out,'上圖由左至右，虛線代表旁通。出口溫度為鰭間空氣溫度。下圖為示意截面，最多繪出 48 片。');
 }
 function liquid(r,s){
- const end=104+119*r.rows.length;
- let out=rect(4,4,352,61,'#eef4f8')+text(180,28,s.mode==='pump'?'泵浦工作點':'指定總流量 · 所需壓差')+text(180,53,num(r.flow,2)+' L/min   ·   '+num(r.dp)+' kPa',teal,19)+
- text(7,90,'供液 '+num(s.tin)+' °C',blue,17,700,'start',160)+text(353,90,'回液 '+num(r.out)+' °C',hot,17,700,'end',160)+
- path('M17 101 V'+(end-63),blue,6)+path('M343 101 V'+(end-63),hot,6)+arrow(17,114,90,blue)+arrow(343,100,-90,hot);
+ const pitch=201,end=148+pitch*r.rows.length,last=end-pitch+66;
+ const total=s.groups.reduce((n,g)=>n+g.count,0);
+ const label=(x,y,t,c=ink,w=159,size=18)=>text(x,y,t,c,size,700,'middle',w);
+ const direction=(x,y,deg,c)=>`<path transform="translate(${x} ${y}) rotate(${deg})" d="M-9 -10 L7 0 L-9 10Z" stroke="white" fill="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+ let out=rect(2,2,356,74,ink)+label(91,29,s.mode==='pump'?'泵浦工作流量':'指定總流量','#b9ecff')+
+ label(269,29,'系統壓降','#b9ecff')+path('M180 16V62','#537589',1)+
+ label(91,59,num(r.flow,2)+' L/min','white',166,21)+label(269,59,num(r.dp)+' kPa','white',166,21)+
+ rect(2,87,166,44,'#e3f2ff')+rect(192,87,166,44,'#fff0df')+
+ label(85,116,'供液 '+num(s.tin)+' °C',blue)+label(275,116,'混合回液 '+num(r.out)+' °C',hot)+
+ path('M14 131V'+last,blue,10)+path('M346 131V'+last,hot,10);
  r.rows.forEach((g,i)=>{
-  const y=104+i*119,cy=y+56,peak=i===r.worst;
-  out+=path('M17 '+cy+' H48',blue,4)+path('M312 '+cy+' H343',hot,4)+circle(17,cy,5,blue)+circle(343,cy,5,hot)+arrow(47,cy,0,blue)+arrow(340,cy,0,hot)+
-  rect(48,y,264,109,peak?'#fff3e7':'#eff6fb',peak?'#d78a47':'#a6c4d8')+
-  text(61,y+24,'第 '+(i+1)+' 組 × '+s.groups[i].count+' 片',ink,16,700,'start',145)+
-  (peak?text(300,y+24,'最高結溫',hot,15,700,'end'):'')+
-  text(180,y+51,'每片 '+num(g.rate,2)+' L/min',blue,18)+
-  path('M66 '+(y+64)+' H294','#b9cbd7',1)+
-  text(114,y+90,'出液 '+num(g.out)+' °C',ink,15,600,'middle',118)+text(245,y+90,'Tj '+num(g.T)+' °C',hot,16,700,'middle',113);
+  const y=148+i*pitch,cy=y+66,peak=i===r.worst,n=s.groups[i].count;
+  out+=direction(14,y+23,90,blue)+direction(346,y+19,-90,hot)+
+   rect(32,y-5,296,190,peak?'#fff8ee':'#f1f7fb',peak?'#da9b60':'#c8dce9',13)+
+   label(103,y+22,'第 '+(i+1)+' 組 × '+n+' 片',ink,132)+label(248,y+22,num(g.rate*n,2)+' L/min',teal,146,19)+
+   path('M14 '+cy+'H91',blue,8)+path('M269 '+cy+'H346',hot,8)+
+   direction(55,cy,0,blue)+direction(309,cy,0,hot);
+  // Representative plate with inlet and outlet headers, not a hydraulic geometry model.
+  out+='<g transform="translate(0 '+cy+')">'+rect(80,-25,200,55,'#7895aa','#4b697e',9)+
+   rect(80,-27,200,53,'#deebf2','#45677e',9)+
+   rect(74,-10,13,20,'#9bb4c4','#45677e',3)+rect(273,-10,13,20,'#9bb4c4','#45677e',3)+
+   path('M87 0H104 M104 -14V14',blue,7)+path('M256 -14V14 M256 0H273',hot,7)+
+   [-14,0,14].map(d=>path('M104 '+d+'H180',blue,5)+path('M180 '+d+'H256',hot,5)+arrow(184,d,0,ink)).join('')+
+   [92,268].map(x=>circle(x,-18,3,line)+circle(x,18,3,line)).join('')+'</g>'+
+   label(180,y+121,'單片流量  '+num(g.rate,2)+' L/min',blue,274,21)+
+   path('M46 '+(y+133)+'H314','#c6d7df',1)+
+   label(105,y+164,'出液 '+num(g.out)+' °C',ink,133)+
+   label(250,y+164,(peak?'最高 ':'')+'Tj '+num(g.T)+' °C',peak?hot:ink,148);
  });
- out+=rect(4,end,352,50,s.tin<r.minTin?'#ffede2':'#e6f6f1')+text(180,end+31,'防露下限 '+num(r.minTin)+' °C   ·   裕度 '+(s.tin>=r.minTin?'+':'')+num(s.tin-r.minTin,2)+' K',s.tin<r.minTin?hot:teal,16);
- return figure('冷板並聯分流',end+55,out,'左側供液，右側回液。各組的流量以單片表示，回液溫度按流量加權。');
+ const margin=s.tin-r.minTin;
+ out+=rect(2,end,356,50,margin<0?'#ffede2':'#e6f6f1')+
+ label(180,end+32,'防露下限 '+num(r.minTin)+' °C  ·  裕度 '+(margin>=0?'+':'')+num(margin,2)+' K',margin<0?hot:teal,342);
+ return figure('冷板並聯分流 · 共 '+total+' 片',end+52,out,'藍色供液由左側分流，橘色回液在右側匯合。每組畫一片代表冷板，流道為示意。組流量為單片流量乘以片數，Tj 為元件結溫。');
 }
 export const diagram=(mode,r,s)=>({network:thermal,air,liquid})[mode](r,s);
 export function chart({end,flow,sys,source},units){
