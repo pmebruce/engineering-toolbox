@@ -293,6 +293,21 @@ def run(b):
             grades.locator('summary').click()
             p.select_option('#count','2')
             assert p.locator('#filterText').input_value()==original
+            p.select_option('#dustMode','1.25')
+            assert p.locator('#dirty').input_value()=='1.25'
+            p.select_option('#dustMode','ratio')
+            p.fill('#cleanPa','50')
+            p.fill('#finalPa','150')
+            assert p.locator('#dirty').input_value()=='3'
+            assert '81.32' in p.locator('#dustReadout').inner_text()
+            assert p.locator('#dustPlot svg').is_visible()
+            p.fill('#cleanPa','0')
+            assert p.locator('#error').is_visible()
+            p.fill('#cleanPa','50')
+            p.select_option('#dustMode','custom')
+            p.fill('#dirty','1.75')
+            assert '1.75' in p.locator('#dustReadout').inner_text()
+            p.select_option('#dustMode','1.5')
         if key in ('fluid-properties','fan-filter'):
             dropdown,options = ('#chart-property',['rho','cp','k','mu']) if key=='fluid-properties' else ('#displayFlow',['m3/h','L/s','m3/s','CFM'])
             for option in options:

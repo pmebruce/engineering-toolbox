@@ -63,3 +63,12 @@ main > header.hero {
 #grade-guide svg{display:block;width:100%;max-width:430px;margin:10px auto}
 #grade-guide a{display:block;text-decoration:underline;padding:7px 0}
 @media(max-width:365px){#grade-guide :is(th,td){font-size:15px;padding:8px 2px}}
+
+#dust{scroll-margin-top:16px}
+#dust label{margin:10px 0}
+#dust :is(input,select){font-size:16px;min-width:0}
+#dustChart[hidden],#ratioFields[hidden],#dustHint:empty{display:none!important}
+#dustChart a{color:#00645f;font-weight:650;font-size:16px}
+#dustHint,#dustReadout{border-radius:9px;background:#edf6fa;color:#144359;line-height:1.6;padding:9px;font-size:16px}
+#dustReadout{font-weight:650}
+#dustPlot svg{display:block;width:100%;max-width:540px;margin:auto}

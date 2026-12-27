@@ -1,7 +1,7 @@
-import {FLOW,PRESSURE,parsePoints,calculate,interpolate,advancedResistance} from './calc.mjs?v=1.2.2';
-const $=id=>document.getElementById(id),ids=['media','meshK','exponent','fanName','filterName','fanText','filterText','fanFlow','fanPressure','filterFlow','filterPressure','width','height','count','arrangement','speed','method','reference','extra','dirty','displayFlow','displayPressure','samples','resistanceType','density','viscosity','lengthScale','depth'];
+import {FLOW,PRESSURE,parsePoints,intersections,calculate,interpolate,advancedResistance} from './calc.mjs?v=1.2.2';
+const $=id=>document.getElementById(id),ids=['dustMode','cleanPa','finalPa','media','meshK','exponent','fanName','filterName','fanText','filterText','fanFlow','fanPressure','filterFlow','filterPressure','width','height','count','arrangement','speed','method','reference','extra','dirty','displayFlow','displayPressure','samples','resistanceType','density','viscosity','lengthScale','depth'];
 const units={CFM:'CFM','m3/h':'m³/h','L/s':'L/s','m3/s':'m³/s',Pa:'Pa',kPa:'kPa',mmH2O:'mmH₂O',inH2O:'inH₂O'};
-const example={media:'',meshK:'5.7',exponent:'1.5',fanName:'示範 120 mm 風扇',filterName:'示範濾網',fanText:'0, 95\n20, 88\n40, 72\n60, 50\n80, 27\n99, 0',filterText:'0, 0\n40, 7\n80, 23\n120, 46\n160, 77\n200, 115',fanFlow:'CFM',fanPressure:'Pa',filterFlow:'CFM',filterPressure:'Pa',width:'263',height:'120',count:'2',arrangement:'parallel',speed:'100',method:'interpolation',reference:'100',extra:'0',dirty:'1.5',displayFlow:'CFM',displayPressure:'Pa',samples:'21',resistanceType:'planar',density:'1.2',viscosity:'0.0000181',lengthScale:'1',depth:'10'};
+const example={dustMode:'1.5',cleanPa:'',finalPa:'',media:'',meshK:'5.7',exponent:'1.5',fanName:'示範 120 mm 風扇',filterName:'示範濾網',fanText:'0, 95\n20, 88\n40, 72\n60, 50\n80, 27\n99, 0',filterText:'0, 0\n40, 7\n80, 23\n120, 46\n160, 77\n200, 115',fanFlow:'CFM',fanPressure:'Pa',filterFlow:'CFM',filterPressure:'Pa',width:'263',height:'120',count:'2',arrangement:'parallel',speed:'100',method:'interpolation',reference:'100',extra:'0',dirty:'1.5',displayFlow:'CFM',displayPressure:'Pa',samples:'21',resistanceType:'planar',density:'1.2',viscosity:'0.0000181',lengthScale:'1',depth:'10'};
 let isDemo=true,result=null,state=null,chartSvg='',toastTimer,advancedResult=null;
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
@@ -97,8 +97,79 @@ function chooseMedia(s){
 }
 
 
+const presetFactors=['1','1.25','1.5','2','3'];
+function factorMode(v){
+ const n=String(Number(v));
+ return presetFactors.includes(n)?n:'custom';
+}
+function syncDust(){
+ const mode=$('dustMode').value,ratio=mode==='ratio',off=$('media').value==='none';
+ const input=$('dirty'),hint=$('dustHint');
+ $('ratioFields').hidden=!ratio||off;
+ input.readOnly=ratio;
+ input.disabled=$('dustMode').disabled=off;
+ hint.textContent='';
+ if(off){hint.textContent='無濾網時積塵不影響風量。切回濾網後會沿用原設定。';return}
+ if(ratio){
+  const a=+$('cleanPa').value,b=+$('finalPa').value;
+  const valid=a>0&&b>=a&&b/a<=10;
+  input.value=valid?String(b/a):'';
+  hint.textContent=valid?fmt(b,4)+' ÷ '+fmt(a,4)+' ≈ '+fmt(b/a,4)+' 倍':'初期壓降須大於 0，終期壓降須為初期的 1～10 倍。';
+ }else if(mode!=='custom')input.value=mode;
+ else hint.textContent='可輸入 1～10 倍，例如 1.75。';
+}
+// Re-solve the fan/system intersections at each multiplier. Never bridge
+// a missing, ambiguous or coincident operating point.
+function drawDust(r,s){
+ const box=$('dustPlot'),readout=$('dustReadout');
+ const single=roots=>roots.length===1&&!roots[0].coincident?roots[0].q:null;
+ const clean=single(r.roots),dirty=single(r.dirtyRoots);
+ const flow=q=>fmt(q/FLOW[s.displayFlow],s.displayFlow==='m3/s'?5:2)+' '+units[s.displayFlow];
+ const limit=Math.max(3,Math.ceil(r.dirty));
+ const markers=[...new Set([1,1.25,1.5,2,3,limit,r.dirty])].sort((a,b)=>a-b);
+ const knots=s.method==='quadratic'?[r.fan[0].q,r.fan.at(-1).q]:r.filter.map(p=>p.q);
+ const points=markers.map(m=>{
+  const q=m===1?clean:m===r.dirty?dirty:single(intersections(r.fan,v=>r.system(v,m),knots));
+  return {m,q};
+ });
+ readout.textContent='基準 '+(clean===null?'無唯一交點':flow(clean))+'　→　'+fmt(r.dirty,4)+' 倍 '+(dirty===null?'無唯一交點':flow(dirty));
+ if(clean>0&&dirty!==null)readout.textContent+='（保留 '+fmt(100*dirty/clean,1)+'%）';
+ const valid=points.filter(p=>p.q!==null);
+ if(!valid.length){box.textContent='資料範圍內找不到唯一工作點，請檢查曲線。';return}
+ const top=Math.max(...valid.map(p=>p.q))||1;
+ const x=m=>66+(m-1)*254/(limit-1),y=q=>172-q/top*126;
+ const label=(a,b,str,anchor='middle')=>`<text x="${a}" y="${b}" text-anchor="${anchor}" fill="#244861" font-size="16">${str}</text>`;
+ let art=label(6,22,'工作風量 ('+units[s.displayFlow]+')','start');
+ for(let i=0;i<=4;i++){
+  const q=top*i/4;
+  const n=q/FLOW[s.displayFlow];
+  const val=String(+n.toPrecision(3));
+  art+=`<path d="M66 ${y(q)}H320" stroke="#cddfe5"/>`+label(60,y(q)+5,val.length>6?n.toExponential(1):val,'end');
+ }
+ const ticks=limit===3?[1,1.5,2,2.5,3]:[1,(limit+1)/2,limit];
+ for(const m of ticks)art+=label(x(m),195,m);
+ art+=label(180,220,'濾網壓降倍率 (×)');
+ let last;
+ for(const {m,q} of points){
+  if(q===null){last=null;continue}
+  if(last)art+=`<path d="M${last}L${x(m)} ${y(q)}" stroke="#007274" stroke-width="3"/>`;
+  last=x(m)+' '+y(q);
+ }
+ for(const {m,q} of valid){
+  const active=m===r.dirty;
+  if(active)art+=`<path d="M${x(m)} ${y(q)}V172" stroke="#af4519" stroke-width="2" stroke-dasharray="4 4"/>`;
+  art+=`<circle cx="${x(m)}" cy="${y(q)}" r="${active?7:4}" fill="${active?'#b74711':'#007274'}" stroke="white" stroke-width="1.5"><title>${fmt(m,4)} × · ${flow(q)}</title></circle>`;
+ }
+ box.innerHTML=`<svg role="img" aria-label="濾網壓降倍率與工作風量" viewBox="0 0 350 230">${art}</svg>`;
+ const missing=points.filter(p=>p.q===null).map(p=>fmt(p.m,4));
+ if(missing.length)box.append('無唯一交點，略過 '+missing.join('、')+' 倍。');
+}
 function update(){
- state=read();chooseMedia(state);updateAdvanced();$('demo-status').hidden=!isDemo;$('reference-unit').textContent=units[state.displayFlow];$('extra-unit').textContent=units[state.displayPressure];
+ syncDust();
+ $('dustChart').hidden=true;
+ state=read();
+ if(state.media==='none')state.dirty='1';
+ chooseMedia(state);updateAdvanced();$('demo-status').hidden=!isDemo;$('reference-unit').textContent=units[state.displayFlow];$('extra-unit').textContent=units[state.displayPressure];
  try{
   result=calculate(state);
   if(state.media){
@@ -119,6 +190,10 @@ function update(){
   $('warnings').innerHTML=(result.warnings.length?result.warnings:['共同範圍內曲線可計算。請確認輸入資料與實際配置一致。']).map(w=>`<li>${escape(w)}</li>`).join('');
   $('fit-info').textContent=state.method==='quadratic'?`平方擬合 K = ${result.fit.k.toExponential(5)} Pa/(m³/s)²；RMSE = ${fmt(result.fit.rmse,3)} Pa。壓降倍率 ${state.dirty} 僅作用於濾網。`:'使用輸入阻抗的分段線性插值；不增加原點、不外推。壓降倍率僅作用於濾網，其他阻抗保持原設定。';
   drawChart();preview();
+  if(state.media!=='none'){
+   drawDust(result,state);
+   $('dustChart').hidden=false;
+  }
   for(const id of ['fan-export','system-export','all-export','svg-export','fan-copy','system-copy'])$(id).disabled=['system-export','system-copy'].includes(id)?result.maxQ<=result.minQ:false;
  }catch(e){
   result=null;$('error').hidden=false;$('error').textContent=e.message;$('operating').innerHTML='<p class="op-detail">請修正輸入後再計算</p>';$('dirty-result').textContent='';$('chart').innerHTML='<p class="note">等待有效曲線資料</p>';$('warnings').innerHTML='';$('fit-info').textContent='';$('point-count').textContent='';$('area-info').textContent='';$('preview-head').textContent='';$('preview-body').textContent='';
@@ -156,14 +231,16 @@ function tableRows(kind){
   return [decimal(q/qf),f===null?'':decimal(f/pf),filterP===null?'':decimal(filterP/pf),within?decimal(result.system(q)/pf):'',within?decimal(result.system(q,result.dirty)/pf):''];
  });
 }
-function headers(kind){const flow=`流量 (${units[state.displayFlow]})`,p=units[state.displayPressure];return kind==='fan'?[flow,`風扇靜壓 (${p})`]:kind==='system'?[flow,`總系統壓降 (${p})`]:[flow,`風扇 (${p})`,`濾網 (${p})`,`總系統 (${p})`,`倍率情境 (${p})`];}
+function headers(kind){const flow=`流量 (${units[state.displayFlow]})`,p=units[state.displayPressure];return kind==='fan'?[flow,`風扇靜壓 (${p})`]:kind==='system'?[flow,`總系統壓降 (${p})`]:[flow,`風扇 (${p})`,`濾網 (${p})`,`總系統 (${p})`,`倍率情境 ×${fmt(state.dirty,4)} (${p})`];}
 function preview(){const hs=headers('all');$('preview-head').innerHTML='<tr>'+hs.map(h=>`<th>${escape(h)}</th>`).join('')+'</tr>';$('preview-body').innerHTML=tableRows('all').map(r=>'<tr>'+r.map(v=>`<td>${v===''?'—':escape(v)}</td>`).join('')+'</tr>').join('');}
 function download(text,type,name){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
 function csv(kind){if(!result)return;const rows=[headers(kind),...tableRows(kind)];const contents=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');download('\uFEFF'+contents,'text/csv;charset=utf-8',`fan-filter-${kind}${state.media&&kind!=="fan"?"-"+state.media+"-estimate":""}.csv`);toast('已產生曲線 CSV');}
 for(const id of ids)$(id).addEventListener('input',()=>{
+ if(id==='dirty')$('dustMode').value='custom';
+ if(id==='dustMode'&&$('dustMode').value==='custom')$('dirty').focus();
  if(id==='displayFlow'&&state&&$('reference').value!==''){const q=Number($('reference').value);if(Number.isFinite(q))$('reference').value=Number((q*FLOW[state.displayFlow]/FLOW[$('displayFlow').value]).toPrecision(10));}
  if(id==='displayPressure'&&state&&$('extra').value!==''){const p=Number($('extra').value);if(Number.isFinite(p))$('extra').value=Number((p*PRESSURE[state.displayPressure]/PRESSURE[$('displayPressure').value]).toPrecision(10));}
- if(!['media','exponent','meshK','displayFlow','displayPressure','samples','resistanceType','density','viscosity','lengthScale','depth'].includes(id))isDemo=false;
+ if(!['dustMode','cleanPa','finalPa','dirty','media','exponent','meshK','displayFlow','displayPressure','samples','resistanceType','density','viscosity','lengthScale','depth'].includes(id))isDemo=false;
  update();save();
 });
 $('example').addEventListener('click',()=>{if((!isDemo||$('media').value)&&!confirm('載入示範會取代目前輸入，是否繼續？'))return;apply(example);isDemo=true;update();save();});
@@ -201,7 +278,7 @@ function advancedText(){const r=advancedResult;return [
 $('advanced-copy').addEventListener('click',async()=>{if(!advancedResult)return;const text=advancedText();try{await navigator.clipboard.writeText(text);toast('已複製 A、B、Index 與完整設定');}catch{$('copy-buffer').hidden=false;$('copy-buffer').value=text;$('copy-buffer').focus();$('copy-buffer').select();toast('請在資料框手動複製設定');}});
 $('advanced-export').addEventListener('click',()=>{if(advancedResult){download(advancedText(),'text/plain;charset=utf-8','flotherm-advanced-resistance.txt');toast('已產生 Advanced 設定 TXT');}});
 
-apply(example);try{const saved=JSON.parse(localStorage.getItem('fan-filter-v1'));if(saved&&typeof saved==='object'){apply(saved);isDemo=saved.isDemo===true;}}catch{}update();
+apply(example);try{const saved=JSON.parse(localStorage.getItem('fan-filter-v1'));if(saved&&typeof saved==='object'){apply(saved);if(!saved.dustMode)$('dustMode').value=factorMode(saved.dirty);isDemo=saved.isDemo===true;}}catch{}update();
 let installPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
 $('install').addEventListener('click',async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;}else toast('iPhone：用 Safari 分享選單，選擇「加入主畫面」。');});
 if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){$('install').textContent='已安裝';$('install').disabled=true;}
